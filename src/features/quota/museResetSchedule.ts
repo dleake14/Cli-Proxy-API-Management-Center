@@ -16,14 +16,17 @@ const WEEKDAY: Record<string, number> = {
   Sat: 6,
 };
 
+// Reuse the fixed Chicago formatter across every minute in the reset scan.
+let chicagoFormatter: Intl.DateTimeFormat | undefined;
+
 const chicagoParts = (ms: number) => {
-  const parts = new Intl.DateTimeFormat('en-US', {
+  const parts = (chicagoFormatter ??= new Intl.DateTimeFormat('en-US', {
     timeZone: MUSE_WEEKLY_RESET_TIMEZONE,
     weekday: 'short',
     hour: 'numeric',
     minute: '2-digit',
     hourCycle: 'h23',
-  }).formatToParts(new Date(ms));
+  })).formatToParts(new Date(ms));
   const read = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((part) => part.type === type)?.value ?? '';
   return {
