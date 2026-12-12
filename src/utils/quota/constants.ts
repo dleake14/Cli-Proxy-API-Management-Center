@@ -7,10 +7,6 @@ import { resolveUsageSidecarUrl } from './sidecarUrl';
 
 // Theme colors for type badges — 与 authFiles/constants.ts 保持同步
 export const TYPE_COLORS: Record<string, TypeColorSet> = {
-  cursor: {
-    light: { bg: '#ececec', text: '#1a1a1a' },
-    dark: { bg: '#2a2a2a', text: '#e8e8e8' },
-  },
   muse: {
     light: { bg: '#e7eefc', text: '#1c4ed8' },
     dark: { bg: '#1e3a5f', text: '#93c5fd' },
@@ -69,13 +65,12 @@ export const TYPE_COLORS: Record<string, TypeColorSet> = {
 export const ANTIGRAVITY_QUOTA_URLS = [
   'https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary',
   'https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal:retrieveUserQuotaSummary',
-  'https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary',
 ];
 
 export const ANTIGRAVITY_CODE_ASSIST_URL =
   'https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist';
 
-export const ANTIGRAVITY_CLI_VERSION = '1.0.13';
+export const ANTIGRAVITY_CLI_VERSION = '1.4.3';
 export const ANTIGRAVITY_CLIENT_NAME = 'aidev_client';
 export const ANTIGRAVITY_CLIENT_PLATFORM = {
   osType: 'darwin',
@@ -145,12 +140,6 @@ export const CODEX_REQUEST_HEADERS = {
 
 // Kimi API configuration
 export const KIMI_USAGE_URL = 'https://api.kimi.com/coding/v1/usages';
-
-export const CURSOR_USAGE_ENDPOINT: string =
-  resolveUsageSidecarUrl(
-    '/cursor-usage',
-    import.meta.env?.VITE_CURSOR_USAGE_URL as string | undefined
-  );
 
 export const MUSE_USAGE_ENDPOINT: string =
   resolveUsageSidecarUrl(

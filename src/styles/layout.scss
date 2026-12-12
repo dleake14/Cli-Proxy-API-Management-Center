@@ -462,6 +462,16 @@
       display: none;
     }
 
+    .nav-group-toggle {
+      display: flex;
+      justify-content: center;
+      padding: 3px 0;
+    }
+
+    .nav-group-toggle > span:first-child {
+      display: none;
+    }
+
     .nav-group-divider {
       display: block;
     }
@@ -555,6 +565,34 @@
     text-transform: uppercase;
     color: color-mix(in srgb, var(--text-primary) 42%, transparent);
     user-select: none;
+  }
+
+  .nav-group-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .nav-group-toggle:hover,
+  .nav-group-toggle:focus-visible {
+    color: var(--text-primary);
+  }
+
+  .nav-group-toggle-caret {
+    display: inline-flex;
+    transition: transform $transition-fast;
+    transform: rotate(-90deg);
+
+    &.expanded {
+      transform: rotate(0);
+    }
   }
 
   .nav-group-divider {
@@ -835,6 +873,19 @@
   }
 }
 
+.main-content.main-content-embedded {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--header-height) 0 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.content.content-embedded {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
 @media (max-width: $breakpoint-mobile) {
   :root {
     --header-height: 74px;
@@ -852,12 +903,19 @@
   }
 
   .main-header {
+    // Anchor the mobile controls to the viewport while the document or iframe scrolls.
+    .header-actions,
+    .mobile-sidebar-actions {
+      position: fixed;
+      top: max(var(--shell-gutter), env(safe-area-inset-top));
+    }
+
     .sidebar-toggle-floating {
       display: none;
     }
 
     .header-actions {
-      top: var(--shell-gutter);
+      top: max(var(--shell-gutter), env(safe-area-inset-top));
       right: var(--shell-gutter);
       max-width: calc(
         100vw - var(--shell-gutter) - var(--shell-gutter) - var(--floating-control-size) - 14px
@@ -869,7 +927,7 @@
 
     .mobile-sidebar-actions {
       display: inline-flex;
-      top: var(--shell-gutter);
+      top: max(var(--shell-gutter), env(safe-area-inset-top));
       left: var(--shell-gutter);
       padding: 5px;
       gap: 2px;

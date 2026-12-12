@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { IconRefreshCw } from '@/components/ui/icons';
 import { formatRelativeInstant, TYPE_COLORS } from '@/utils/quota';
 import { useNow } from '@/hooks/useNow';
+import { DAY_MS, MINUTE_MS } from '@/utils/time/durations';
 import type { ResolvedTheme, ThemeColors } from '@/types';
 import {
   buildTimelineLane,
@@ -26,6 +27,8 @@ import {
   projectLane,
   projectResetCredits,
   scheduledRemainingAt,
+  sortTimelineLanes,
+  timelineLaneKey,
   currentWindowSpan,
   extendSpanToCoverNextWindows,
   addCalendarDays,
@@ -36,6 +39,9 @@ import {
 import type { TimelineLane, TimelineMode } from '../quotaTimelineModel';
 import type { QuotaFileEntry } from '../logic';
 import type { QuotaCardState } from '../providers';
+import { buildPaceRows, laneGoalMs, laneResetAnchorMs } from '../usagePace';
+import { useUsagePaceFeed } from '../useUsagePaceFeed';
+import { FiveHourBurndown } from './FiveHourBurndown';
 import styles from './QuotaTimeline.module.scss';
 
 const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
@@ -56,7 +62,6 @@ const EN_WEEKDAY_INDEX: Record<string, number> = {
 const TIMELINE_ACCENTS = {
   claude: { light: '#c05621', dark: '#e8a882' },
   fable: { light: '#7c3aed', dark: '#c4b5fd' },
-  cursor: { light: '#1a1a1a', dark: '#e8e8e8' },
   muse: { light: '#1c4ed8', dark: '#93c5fd' },
   xai: { light: '#0f766e', dark: '#5eead4' },
   codex: { light: '#3538d4', dark: '#a5b4fc' },
@@ -234,7 +239,7 @@ export function QuotaTimeline({
 
   const lanes = useMemo(
     () =>
-      laneInputs
+      sortTimelineLanes(laneInputs
         .flatMap((input) =>
           buildTimelineLanes({
             ...input,
@@ -245,7 +250,7 @@ export function QuotaTimeline({
             maxPeriodHours: mode === 'session' ? 5 : Infinity,
           })
         )
-        .filter((lane) => laneHasWindow(lane) && (mode !== 'session' || lane.periodHours === 5)),
+        .filter((lane) => laneHasWindow(lane) && (mode !== 'session' || lane.periodHours === 5))),
     [laneInputs, mode, now]
   );
 
@@ -521,6 +526,8 @@ export function QuotaTimeline({
         )}
       </div>
 
+      {mode === 'session' && <FiveHourBurndown now={nowProp} />}
+
       {lanes.length > 0 && (
         <div className={styles.zoomBar}>
           <button type="button" onClick={() => handleZoomChange(Math.round(zoomDays / 1.5))}
@@ -586,16 +593,58 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
     () => projectLane(lane, span.startMs, span.endMs, now, mode),
     [lane, span, now, mode]
   );
-  const resetCredits = useMemo(
-    () => projectResetCredits(lane, span.startMs, span.endMs, now),
-    [lane, span, now]
-  );
+  const { feed: paceFeed } = useUsagePaceFeed();
+  // Outstanding banked credits from the Usage feed: Claude weekly credits on
+  // the Claude lane; Codex credits only when the credential reports none.
+  const resetCredits = useMemo(() => {
+    const own = lane.resetCredits;
+    const feedCredits = (paceFeed?.reset_credits ?? [])
+      .filter((credit) =>
+        lane.provider === 'claude'
+          ? credit.provider === 'claude' && credit.scope === 'weekly'
+          : lane.provider === 'codex' && own.length === 0 && credit.provider === 'codex'
+      )
+      .map((credit) => Date.parse(credit.expires_at))
+      .filter((expiresAtMs) => Number.isFinite(expiresAtMs));
+    const merged = [...own];
+    for (const expiresAtMs of feedCredits) {
+      if (merged.some((credit) => Math.abs(credit.expiresAtMs - expiresAtMs) <= MINUTE_MS)) {
+        continue;
+      }
+      merged.push({ id: `feed-${lane.provider}-${expiresAtMs}`, grantedAtMs: null, expiresAtMs });
+    }
+    merged.sort((a, b) => a.expiresAtMs - b.expiresAtMs);
+    return projectResetCredits(
+      { ...lane, resetCredits: merged },
+      span.startMs,
+      span.endMs,
+      now
+    );
+  }, [lane, paceFeed, span, now]);
 
   const stackedBars = useMemo(() => lane.stackedBars ?? [], [lane.stackedBars]);
   const liveWindow = windows.find((window) => window.state === 'live') ?? null;
+  // A mid-window reset (Claude manual reset) refills the quota but keeps the
+  // end date, so the even-burn line restarts there instead of the window start.
+  const paceRows = useMemo(() => (paceFeed ? buildPaceRows(paceFeed, now) : []), [paceFeed, now]);
+  const resetAnchorMs = useMemo(() => {
+    if (!liveWindow) return null;
+    const anchor = laneResetAnchorMs(paceRows, lane.provider, liveWindow.endMs);
+    return anchor !== null && anchor > liveWindow.startMs && anchor < now ? anchor : null;
+  }, [paceRows, liveWindow, lane.provider, now]);
+  // A banked Codex reset that expires inside the window ends the even-burn
+  // line at its burn-down target instead of the weekly reset.
+  const paceGoalMs = useMemo(
+    () => (liveWindow ? laneGoalMs(paceRows, lane.provider, liveWindow.endMs) : null),
+    [paceRows, liveWindow, lane.provider]
+  );
   const paceMarks = useMemo(() => {
     if (nowPercent === null || !liveWindow) return [];
-    const scheduled = scheduledRemainingAt(now, liveWindow.startMs, liveWindow.endMs);
+    const scheduled = scheduledRemainingAt(
+      now,
+      resetAnchorMs ?? liveWindow.startMs,
+      paceGoalMs ?? liveWindow.endMs
+    );
     if (scheduled === null) return [];
 
     const bars =
@@ -615,7 +664,17 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
         .split(`${scheduled}%`),
       topPercent: ((index + 0.5) / bars.length) * 100,
     }));
-  }, [liveWindow, lane.displayName, lane.name, now, nowPercent, stackedBars, t]);
+  }, [
+    liveWindow,
+    lane.displayName,
+    lane.name,
+    now,
+    nowPercent,
+    resetAnchorMs,
+    paceGoalMs,
+    stackedBars,
+    t,
+  ]);
 
   const colorSet = TYPE_COLORS[lane.provider] || TYPE_COLORS.unknown;
   const color: ThemeColors =
@@ -626,7 +685,7 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
       : lane.remaining !== null && lane.remaining <= 50
         ? 'warning'
         : 'normal';
-  const timelineColorKey = lane.name.endsWith(':fable') ? 'fable' : lane.provider;
+  const timelineColorKey = timelineLaneKey(lane);
   const timelineColor = TIMELINE_ACCENTS[timelineColorKey as keyof typeof TIMELINE_ACCENTS];
   const accent = timelineColor?.[resolvedTheme] ?? color.text;
   const nextResetMs =
@@ -709,6 +768,8 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
           <span
             key={mark.id}
             className={styles.nowMark}
+            data-pace-scheduled={mark.scheduled}
+            data-pace-rebased={resetAnchorMs !== null ? 1 : 0}
             style={{ left: `${nowPercent}%`, top: `${mark.topPercent}%` }}
             title={t('quota_management.windows_now_pace', {
               defaultValue: '{{label}} on-pace: {{percent}}% remaining',
@@ -775,8 +836,7 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
                             className={styles.windowFill}
                             style={{
                               // A stacked pool's window can span far longer than the
-                              // zoomed-in view (Cursor's 30-day billing cycle inside a
-                              // 22-day "weekly" span). Anchoring the fill to the pool's
+                              // zoomed-in view. Anchoring the fill to the pool's
                               // absolute calendar position pushed it entirely off the
                               // left edge whenever usage happened early in a long cycle,
                               // leaving the bar solid gray with no visible fill at all.
@@ -870,10 +930,14 @@ function Lane({ lane, span, now, mode, cells, nowPercent, resolvedTheme }: LaneP
               <span
                 className={styles.resetCreditLabel}
                 data-align-end={credit.leftPercent > 75 ? 1 : 0}
+                data-stagger={index % 2}
               >
                 {t('quota_management.windows_credit_expiry_short', {
                   defaultValue: 'Credit expires {{date}}',
-                  date: formatDay(credit.expiresAtMs),
+                  date:
+                    credit.expiresAtMs - now < DAY_MS
+                      ? `${formatDay(credit.expiresAtMs)} ${formatTime(credit.expiresAtMs)}`
+                      : formatDay(credit.expiresAtMs),
                 })}
               </span>
             </span>

@@ -11,13 +11,6 @@ export function isHiddenCodexWindow(parts: {
   return searchableText.includes('spark');
 }
 
-/** Cursor Ultra exposes two independent pools; the billing total is not a window. */
-export const CURSOR_TIMELINE_ROW_IDS = new Set(['session', 'weekly']);
-
-export function isCursorTimelineRow(id: string | undefined): boolean {
-  return CURSOR_TIMELINE_ROW_IDS.has(String(id ?? ''));
-}
-
 /** Claude weekly timeline stacks Fable over the all-models allowance only. */
 export const CLAUDE_STACKED_WINDOW_IDS = new Set(['seven-day-fable', 'seven-day']);
 
@@ -30,4 +23,13 @@ export const MUSE_TIMELINE_ROW_IDS = new Set(['weekly']);
 
 export function isMuseTimelineRow(id: string | undefined): boolean {
   return MUSE_TIMELINE_ROW_IDS.has(String(id ?? ''));
+}
+
+/** Antigravity 3p (Claude and GPT) quota group is hidden on cards and timelines. */
+export function isHiddenAntigravityGroup(label: string | undefined): boolean {
+  const normalized = String(label ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+  return normalized.includes('claude') && normalized.includes('gpt');
 }

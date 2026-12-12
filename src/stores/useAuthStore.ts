@@ -13,6 +13,7 @@ import { useConfigStore } from './useConfigStore';
 import { useModelsStore } from './useModelsStore';
 import { useQuotaStore } from './useQuotaStore';
 import { detectApiBaseFromLocation, normalizeApiBase } from '@/utils/connection';
+import { fetchLocalSessionKey } from '@/utils/localSessionKey';
 
 interface AuthStoreState extends AuthState {
   connectionStatus: ConnectionStatus;
@@ -56,7 +57,7 @@ export const useAuthStore = create<AuthStoreState>()(
 
           const { apiBase, managementKey, rememberPassword } = get();
           const resolvedBase = normalizeApiBase(
-            apiBase || legacyBase || detectApiBaseFromLocation()
+            (window.location.port === '8317' ? detectApiBaseFromLocation() : apiBase || legacyBase || detectApiBaseFromLocation())
           );
           const resolvedKey = managementKey || legacyKey || '';
           const resolvedRememberPassword =
@@ -79,7 +80,22 @@ export const useAuthStore = create<AuthStoreState>()(
               return true;
             } catch (error) {
               console.warn('Auto login failed:', error);
-              return false;
+            }
+          }
+
+          // No stored key, or a stale one: sign in with the local server's key.
+          const localKey = await fetchLocalSessionKey();
+          const alreadyTried = wasLoggedIn && localKey === resolvedKey;
+          if (resolvedBase && localKey && !alreadyTried) {
+            try {
+              await get().login({
+                apiBase: resolvedBase,
+                managementKey: localKey,
+                rememberPassword: true,
+              });
+              return true;
+            } catch (error) {
+              console.warn('Local auto login failed:', error);
             }
           }
 

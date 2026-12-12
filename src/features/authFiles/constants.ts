@@ -31,7 +31,6 @@ export type QuotaProviderType =
   | 'codex'
   | 'kimi'
   | 'xai'
-  | 'cursor'
   | 'muse';
 export type OAuthConfigLoadError = 'loading' | 'unsupported' | 'load' | null;
 
@@ -41,7 +40,6 @@ export const QUOTA_PROVIDER_TYPES = new Set<QuotaProviderType>([
   'codex',
   'kimi',
   'xai',
-  'cursor',
   'muse',
 ]);
 
@@ -71,7 +69,6 @@ export const AUTH_FILE_MANUAL_REFRESH_PROVIDERS = new Set([
   'codex',
   'kimi',
   'xai',
-  'cursor',
   'muse',
 ]);
 
@@ -87,7 +84,6 @@ export const AUTH_FILE_ICONS: Record<string, AuthFileIconAsset> = {
   xai: { light: iconGrok, dark: iconGrokDark },
   iflow: iconIflow,
   kimi: { light: iconKimiDark, dark: iconKimiLight },
-  cursor: iconOllama,
   muse: iconOllama,
   qwen: iconQwen,
   vertex: iconVertex,

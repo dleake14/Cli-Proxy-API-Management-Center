@@ -1,0 +1,64 @@
+{
+ "schema": "cpamc-fork-change/v1",
+ "scope": {
+  "must_cover": [
+   "whole-app extra-usage banner and frame on every route",
+   "Claude card extra strip (dollars)",
+   "Codex card extra strip (credits)",
+   "TEST tag in preview mode",
+   "390 px phone fit",
+   "no credentials in bundle",
+   "deploy to 8317 static with backup"
+  ]
+ },
+ "changed_files": [
+  "src/components/layout/ExtraUsageBanner.tsx",
+  "src/components/layout/ExtraUsageBanner.module.scss",
+  "src/features/quota/ExtraUsageStrip.tsx",
+  "src/features/quota/extraUsage.ts",
+  "src/features/quota/usagePace.ts",
+  "src/components/layout/MainLayout.tsx",
+  "src/features/quota/providers/claude/ClaudeQuotaBody.tsx",
+  "src/features/quota/providers/codex/CodexQuotaBody.tsx"
+ ],
+ "validation": {
+  "command": "bun run type-check && eslint <changed files> (worker also ran bun run lint, type-check, build: all exit 0)",
+  "exit_code": 0,
+  "log_path": "validation.log"
+ },
+ "evidence": {
+  "diff_path": "diff.patch",
+  "proof_paths": [
+   "proof/cpamc-phone.png",
+   "proof/cpamc-desktop.png",
+   "proof/cpamc-windows-phone.png"
+  ]
+ },
+ "rollback": {
+  "command": "cp /home/david/cli-proxy-api/static/management.html.backup-20261211-195614-extra-usage /home/david/cli-proxy-api/static/management.html; git restore --source=c83fb17 -- <changed files>; rm new ExtraUsage* and extraUsage.ts",
+  "baseline_ref": "git:c83fb17 plus pre-existing uncommitted WIP in MainLayout.tsx, ClaudeQuotaBody.tsx, CodexQuotaBody.tsx, usagePace.ts"
+ },
+ "ui_change": true,
+ "proof": {
+  "browser": "headless chromium",
+  "routes": [
+   "#/quota",
+   "#/windows"
+  ],
+  "viewports": [
+   "390x844",
+   "1400x900"
+  ],
+  "console_errors": 0
+ },
+ "checks": {
+  "required_paths": [],
+  "required_text": [
+   {
+    "path": "src/components/layout/MainLayout.tsx",
+    "contains": "ExtraUsageBanner"
+   }
+  ],
+  "forbidden_text": []
+ }
+}

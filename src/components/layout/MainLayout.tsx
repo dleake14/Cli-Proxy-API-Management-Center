@@ -14,6 +14,7 @@ import {
 import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
+import { ExtraUsageBanner } from './ExtraUsageBanner';
 import { PageTransition } from '@/components/common/PageTransition';
 import { MainRoutes } from '@/router/MainRoutes';
 import { authFilesApi, pluginsApi } from '@/services/api';
@@ -53,7 +54,11 @@ import { ClaudeQuotaMonitor } from '@/features/quota/ClaudeQuotaMonitor';
 import { LANGUAGE_LABEL_KEYS, LANGUAGE_ORDER } from '@/utils/constants';
 import { isSupportedLanguage } from '@/utils/language';
 import { getSidebarShortcutLabel, isSidebarToggleShortcut } from '@/utils/sidebarShortcut';
-import { readSidebarCollapsedDefault, writeShellUiState } from './shellUiState';
+import {
+  readMoreExpandedDefault,
+  readSidebarCollapsedDefault,
+  writeShellUiState,
+} from './shellUiState';
 import type { Theme } from '@/types';
 
 const sidebarIcons: Record<string, ReactNode> = {
@@ -101,6 +106,8 @@ interface SidebarNavGroup {
   id: string;
   labelKey: string;
   items: SidebarNavItem[];
+  hideLabel?: boolean;
+  collapsible?: boolean;
 }
 
 const flattenNavItems = (items: SidebarNavItem[]): SidebarNavLinkItem[] =>
@@ -333,6 +340,7 @@ export function MainLayout() {
   // (fixed width on the secondary display) and remembers a session toggle.
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsedDefault);
+  const [moreExpanded, setMoreExpanded] = useState(readMoreExpandedDefault);
   const [authFilesCount, setAuthFilesCount] = useState<number | null>(null);
   const [railTooltip, setRailTooltip] = useState<{
     targetID: string;
@@ -600,8 +608,20 @@ export function MainLayout() {
 
   const navGroups: SidebarNavGroup[] = [
     {
-      id: 'operate',
-      labelKey: 'nav_groups.operate',
+      id: 'primary',
+      labelKey: '',
+      hideLabel: true,
+      items: [
+        { path: '/windows', labelKey: 'nav.burn', icon: sidebarIcons.windows },
+        { path: '/history', labelKey: 'nav.hist', icon: sidebarIcons.dashboard },
+        { path: '/share', labelKey: 'nav.proj', icon: sidebarIcons.dashboard },
+        { path: '/ledger', labelKey: 'nav.ledger', icon: sidebarIcons.dashboard },
+      ],
+    },
+    {
+      id: 'more',
+      labelKey: 'nav_groups.more',
+      collapsible: true,
       items: [
         {
           path: '/dashboard',
@@ -610,12 +630,6 @@ export function MainLayout() {
           icon: sidebarIcons.dashboard,
         },
         ...(!isApiKeyFunConfigured ? [quickStartNavItem] : []),
-      ],
-    },
-    {
-      id: 'gateway',
-      labelKey: 'nav_groups.gateway',
-      items: [
         {
           path: '/ai-providers',
           labelKey: 'nav.ai_providers',
@@ -640,18 +654,6 @@ export function MainLayout() {
           icon: sidebarIcons.oauth,
         },
         ...(isApiKeyFunConfigured ? [quickStartNavItem] : []),
-      ],
-    },
-    {
-      id: 'observe',
-      labelKey: 'nav_groups.observe',
-      items: [
-        {
-          path: '/windows',
-          labelKey: 'nav.windows',
-          metaKey: 'nav_meta.windows',
-          icon: sidebarIcons.windows,
-        },
         {
           path: '/quota',
           labelKey: 'nav.quota_management',
@@ -659,29 +661,11 @@ export function MainLayout() {
           icon: sidebarIcons.quota,
         },
         {
-          path: '/ledger',
-          labelKey: 'nav.ledger',
-          metaKey: 'nav_meta.ledger',
-          icon: sidebarIcons.dashboard,
-        },
-        {
-          path: '/history',
-          labelKey: 'nav.history',
-          metaKey: 'nav_meta.history',
-          icon: sidebarIcons.dashboard,
-        },
-        {
           path: '/logs',
           labelKey: 'nav.logs',
           metaKey: 'nav_meta.logs',
           icon: sidebarIcons.logs,
         },
-      ],
-    },
-    {
-      id: 'control',
-      labelKey: 'nav_groups.control',
-      items: [
         {
           path: '/config',
           labelKey: 'nav.config_management',
@@ -710,17 +694,9 @@ export function MainLayout() {
           metaKey: 'nav_meta.system_info',
           icon: sidebarIcons.system,
         },
+        ...pluginPageNavItems,
       ],
     },
-    ...(pluginPageNavItems.length > 0
-      ? [
-          {
-            id: 'plugin-pages',
-            labelKey: 'nav_groups.plugin_pages',
-            items: pluginPageNavItems,
-          },
-        ]
-      : []),
   ];
   const navItems = navGroups.flatMap((group) => flattenNavItems(group.items));
   const navOrder = navItems.map((item) => item.path);
@@ -857,6 +833,14 @@ export function MainLayout() {
       return next;
     });
   }, [hideRailTooltip]);
+
+  const toggleMoreExpanded = useCallback(() => {
+    setMoreExpanded((prev) => {
+      const next = !prev;
+      writeShellUiState({ moreExpanded: next });
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -1001,6 +985,7 @@ export function MainLayout() {
     : t('sidebar.toggle_expand', { defaultValue: 'Open navigation' });
 
   const sidebarToggleLabel = sidebarCollapsed ? t('sidebar.expand') : t('sidebar.collapse');
+  const isEmbeddedPage = ['/windows', '/history', '/share'].includes(location.pathname);
 
   return (
     <div
@@ -1009,6 +994,7 @@ export function MainLayout() {
       }`}
     >
       <ClaudeQuotaMonitor />
+      <ExtraUsageBanner />
       <div className="top-gradient-blur" aria-hidden="true" />
 
       <header className="main-header" ref={headerRef}>
@@ -1195,12 +1181,39 @@ export function MainLayout() {
           <div className="nav-section">
             {navGroups.map((group, idx) => (
               <div className="nav-group" key={group.id}>
-                {showSidebarLabels ? (
+                {group.hideLabel ? (
+                  !showSidebarLabels && idx > 0 ? (
+                    <div className="nav-group-divider" aria-hidden="true" />
+                  ) : null
+                ) : group.collapsible ? (
+                  <>
+                    {!showSidebarLabels && (
+                      <div className="nav-group-divider" aria-hidden="true" />
+                    )}
+                    <button
+                      type="button"
+                      className="nav-group-label nav-group-toggle"
+                      onClick={toggleMoreExpanded}
+                      title={t(group.labelKey)}
+                      aria-label={t(group.labelKey)}
+                      aria-expanded={moreExpanded}
+                    >
+                      <span>{t(group.labelKey)}</span>
+                      <span
+                        className={`nav-group-toggle-caret ${moreExpanded ? 'expanded' : ''}`}
+                        aria-hidden="true"
+                      >
+                        <IconChevronDown size={14} />
+                      </span>
+                    </button>
+                  </>
+                ) : showSidebarLabels ? (
                   <div className="nav-group-label">{t(group.labelKey)}</div>
                 ) : (
                   idx > 0 && <div className="nav-group-divider" aria-hidden="true" />
                 )}
-                {group.items.map((item) => renderNavItem(item))}
+                {(!group.collapsible || moreExpanded) &&
+                  group.items.map((item) => renderNavItem(item))}
               </div>
             ))}
           </div>
@@ -1224,13 +1237,13 @@ export function MainLayout() {
         <div
           className={`content${isLogsPage ? ' content-logs' : ''}${
             isPluginResourcePage ? ' content-plugin-resource' : ''
-          }`}
+          }${isEmbeddedPage ? ' content-embedded' : ''}`}
           ref={contentRef}
         >
           <main
             className={`main-content${isLogsPage ? ' main-content-logs' : ''}${
               isPluginResourcePage ? ' main-content-plugin-resource' : ''
-            }`}
+            }${isEmbeddedPage ? ' main-content-embedded' : ''}`}
           >
             <PageTransition
               render={(location) => <MainRoutes location={location} />}

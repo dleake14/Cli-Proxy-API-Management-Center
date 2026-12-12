@@ -9,7 +9,6 @@ import { CLAUDE_CONFIG } from './providers/claude/data';
 import { CODEX_CONFIG } from './providers/codex/data';
 import { KIMI_CONFIG } from './providers/kimi/data';
 import { XAI_CONFIG } from './providers/xai/data';
-import { CURSOR_CONFIG } from './providers/cursor/data';
 import { MUSE_CONFIG } from './providers/muse/data';
 import type { QuotaProviderType } from './providers/types';
 import { QUOTA_TAB_ORDER, type QuotaSortMode, type QuotaTabId } from './constants';
@@ -20,7 +19,6 @@ const QUOTA_FILTER_MAP: Record<QuotaProviderType, (file: AuthFileItem) => boolea
   codex: CODEX_CONFIG.filterFn,
   kimi: KIMI_CONFIG.filterFn,
   xai: XAI_CONFIG.filterFn,
-  cursor: CURSOR_CONFIG.filterFn,
   muse: MUSE_CONFIG.filterFn,
 };
 
@@ -41,7 +39,6 @@ export const resolveQuotaProviderType = (file: AuthFileItem): QuotaProviderType 
  * mutation flows.
  */
 const RUNTIME_QUOTA_CARDS: ReadonlyArray<{ name: string; type: QuotaProviderType }> = [
-  { name: 'Cursor Ultra', type: 'cursor' },
   { name: 'Muse High Usage', type: 'muse' },
 ];
 

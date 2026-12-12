@@ -20,7 +20,7 @@
 
 import { parseIsoToMs } from '@/utils/quota';
 import { HOUR_MS } from '@/utils/time/durations';
-import { isCursorTimelineRow, isHiddenCodexWindow } from './windowVisibility';
+import { isHiddenAntigravityGroup, isHiddenCodexWindow } from './windowVisibility';
 import type { QuotaProviderType } from './providers/types';
 
 export interface QuotaRowInstant {
@@ -125,17 +125,17 @@ export function collectQuotaRowInstants(
 
   if (provider === 'antigravity') {
     // Buckets live inside groups; the grouping is a display concern here.
-    const buckets = ((quota as { groups?: { buckets?: WindowLike[] }[] }).groups ?? []).flatMap(
-      (group) => group.buckets ?? []
-    );
+    const buckets = (
+      (quota as { groups?: { label?: string; buckets?: WindowLike[] }[] }).groups ?? []
+    )
+      .filter((group) => !isHiddenAntigravityGroup(group.label))
+      .flatMap((group) => group.buckets ?? []);
     return collectRows(buckets, 'bucket');
   }
 
-  if (provider === 'kimi' || provider === 'cursor' || provider === 'muse') {
+  if (provider === 'kimi' || provider === 'muse') {
     const rows = (quota as { rows?: WindowLike[] }).rows ?? [];
-    const visible =
-      provider === 'cursor' ? rows.filter((row) => isCursorTimelineRow(row.id)) : rows;
-    return collectRows(visible, 'row');
+    return collectRows(rows, 'row');
   }
 
   return [];

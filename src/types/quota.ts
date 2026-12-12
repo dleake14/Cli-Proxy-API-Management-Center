@@ -169,6 +169,7 @@ export interface ClaudeQuotaWindow {
 export interface ClaudeQuotaState {
   status: 'idle' | 'loading' | 'success' | 'error';
   windows: ClaudeQuotaWindow[];
+  readAtMs?: number;
   extraUsage?: ClaudeExtraUsage | null;
   planType?: string | null;
   error?: string;
@@ -310,7 +311,7 @@ export interface KimiQuotaState {
   errorStatus?: number;
 }
 
-/** Shared quota row for the local Cursor and Muse usage sidecars. */
+/** Shared quota row for the local Muse usage sidecar. */
 export interface UsageSidecarQuotaRow {
   id: string;
   label?: string;
@@ -331,8 +332,6 @@ export interface UsageSidecarQuotaState {
   errorStatus?: number;
 }
 
-export type CursorQuotaRow = UsageSidecarQuotaRow;
-export type CursorQuotaState = UsageSidecarQuotaState;
 export type MuseQuotaRow = UsageSidecarQuotaRow;
 export type MuseQuotaState = UsageSidecarQuotaState;
 

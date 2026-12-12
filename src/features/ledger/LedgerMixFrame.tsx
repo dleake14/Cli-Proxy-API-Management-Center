@@ -3,14 +3,12 @@ import styles from '@/pages/LedgerPage.module.scss';
 
 export function LedgerMixFrame() {
   const { t } = useTranslation();
-  // Keep the current LAN or Tailscale hostname. Loopback belongs to the viewer's device.
-  const url = new URL(window.location.href);
-  url.port = '47193';
-  url.pathname = '/mix.html';
-  url.search = '';
-  url.hash = '';
-  const frameUrl = new URL(url.href);
-  frameUrl.port = '5173';
+  const url = new URL('/mix.html', window.location.href);
+  const frameUrl = new URL(url);
+  if (window.location.port !== '8317') {
+    url.port = '47193';
+    frameUrl.port = '5173';
+  }
 
   return (
     <section className={styles.originalMix}>

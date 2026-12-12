@@ -16,14 +16,14 @@ export type ClaudeResetOffer = {
   recordedAtLabel: string;
 };
 
+// Free weekly reset from the operator report (David, 2026-12-11) and the Anthropic OAuth usage grant read (2026-11-11, expiry 2026-12-16T04:59Z). Used state lives in the Usage project's state/codex-reset-credits.json.
 export const CLAUDE_RESET_OFFERS: readonly ClaudeResetOffer[] = [
   {
-    id: 'claude-manual-free-reset-2026-11-02',
-    expiresLabel: 'November 2nd',
-    // Next upcoming 2nd; 2026-11-02 23:59:59.999 CST (UTC-6), time assumed.
-    expiresAtMs: Date.UTC(2026, 10, 3, 6, 0) - 1,
+    id: 'claude-free-reset-oct-2026',
+    expiresLabel: 'Dec 15, 2026, 10:59 PM CT',
+    expiresAtMs: Date.parse('2026-12-16T04:59:00Z'),
     method: 'operator report',
-    recordedAtLabel: 'Oct 15 2026 11:39 AM CT',
+    recordedAtLabel: 'Dec 11, 2026',
   },
 ];
 

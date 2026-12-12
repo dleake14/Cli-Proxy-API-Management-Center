@@ -12,7 +12,6 @@ import type {
   ClaudeQuotaState,
   CodexQuotaState,
   KimiQuotaState,
-  CursorQuotaState,
   MuseQuotaState,
   XaiQuotaState,
 } from '@/types';
@@ -25,7 +24,6 @@ export type QuotaProviderType =
   | 'codex'
   | 'kimi'
   | 'xai'
-  | 'cursor'
   | 'muse';
 
 /** useQuotaStore 的结构契约（storeSelector/storeSetter 依赖）。 */
@@ -35,14 +33,12 @@ export interface QuotaStore {
   codexQuota: Record<string, CodexQuotaState>;
   kimiQuota: Record<string, KimiQuotaState>;
   xaiQuota: Record<string, XaiQuotaState>;
-  cursorQuota: Record<string, CursorQuotaState>;
   museQuota: Record<string, MuseQuotaState>;
   setAntigravityQuota: (updater: QuotaUpdater<Record<string, AntigravityQuotaState>>) => void;
   setClaudeQuota: (updater: QuotaUpdater<Record<string, ClaudeQuotaState>>) => void;
   setCodexQuota: (updater: QuotaUpdater<Record<string, CodexQuotaState>>) => void;
   setKimiQuota: (updater: QuotaUpdater<Record<string, KimiQuotaState>>) => void;
   setXaiQuota: (updater: QuotaUpdater<Record<string, XaiQuotaState>>) => void;
-  setCursorQuota: (updater: QuotaUpdater<Record<string, CursorQuotaState>>) => void;
   setMuseQuota: (updater: QuotaUpdater<Record<string, MuseQuotaState>>) => void;
   clearQuotaCache: () => void;
 }

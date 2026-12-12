@@ -9,6 +9,7 @@ import type { AntigravityQuotaState, AntigravityQuotaSubscription } from '@/type
 import { QuotaMeter } from '../../components/QuotaMeter';
 import { collectQuotaRowInstants, pickUrgentRowId } from '../../resetSchedule';
 import type { QuotaBodyProps } from '../../types';
+import { isHiddenAntigravityGroup } from '../../windowVisibility';
 import { getNextAntigravityCountdownUpdateDelay } from './countdown';
 
 const formatAntigravityDuration = (t: TFunction, deltaMs: number): string => {
@@ -68,11 +69,6 @@ const ANTIGRAVITY_BUCKET_LABEL_KEYS = new Map<string, string>([
 
 const normalizeAntigravityQuotaText = (value: string): string =>
   value.trim().toLowerCase().replace(/\s+/g, ' ');
-
-const isHiddenAntigravityGroup = (label: string): boolean => {
-  const normalized = normalizeAntigravityQuotaText(label);
-  return normalized.includes('claude') && normalized.includes('gpt');
-};
 
 const translateAntigravityQuotaLabel = (
   value: string,

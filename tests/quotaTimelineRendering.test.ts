@@ -79,7 +79,7 @@ describe('QuotaTimeline rendering', () => {
     const nextBlock = markup.slice(nextStart, nextStart + 400);
     expect(nextBlock).not.toContain('windowFill');
   });
-  test('renders stacked Fable and all-models bars under one Claude credential', () => {
+  test('renders Fable as its own lane under one Claude credential', () => {
     const now = new Date(2026, 7, 1, 12).getTime();
     const reset = new Date(2026, 7, 5, 12).getTime();
     const markup = renderToStaticMarkup(
@@ -111,10 +111,9 @@ describe('QuotaTimeline rendering', () => {
     );
 
     expect(markup).toContain('data-timeline-lane="Claude account"');
-    expect(markup).not.toContain('Claude account · Fable');
-    expect(markup).toContain('data-stacked="1"');
-    expect(markup).toContain('<b>40%</b> Fable');
-    expect(markup).toContain('All models <b>59%</b>');
+    expect(markup).toContain('data-timeline-lane="Claude account:fable"');
+    expect(markup).toContain('Claude account · Fable');
+    expect(markup).not.toContain('data-stacked="1"');
     expect(markup).toContain('--provider-accent:#7c3aed');
   });
 

@@ -96,6 +96,9 @@
     "status": "Статус подключения:"
   },
   "nav": {
+    "burn": "Burn",
+    "hist": "Hist",
+    "proj": "Proj",
     "windows": "Windows",
     "dashboard": "Панель",
     "quick_start": "Быстрый старт",
@@ -112,6 +115,7 @@
     "ledger": "Журнал использования"
   },
   "nav_groups": {
+    "more": "More",
     "operate": "Работа",
     "gateway": "Шлюз",
     "observe": "Наблюдение",
@@ -365,7 +369,6 @@
     "quota_refresh_hint": "Обновить квоту только для этих учётных данных",
     "quota_refresh_success": "Квота для \"{{name}}\" обновлена",
     "quota_refresh_failed": "Не удалось обновить квоту для \"{{name}}\": {{message}}",
-    "filter_cursor": "Cursor",
     "filter_muse": "Muse",
     "filter_meta": "Meta"
   },
@@ -417,13 +420,28 @@
     "refresh_button": "Обновить",
     "fetch_all": "Получить все",
     "five_hour": "Лимит на 5 часов",
-    "seven_day": "Лимит на 7 дней",
+    "seven_day": "Все модели · лимит на 7 дней",
     "seven_day_oauth_apps": "7 дней OAuth приложения",
     "seven_day_opus": "7 дней Opus",
     "seven_day_sonnet": "7 дней Sonnet",
     "seven_day_cowork": "7 дней Cowork",
     "iguana_necktie": "Пул провайдера (iguana_necktie)",
     "seven_day_fable": "fable",
+    "fable_share_title": "Недельная доля Fable в Claude",
+    "fable_share_values": "Fable: {{share}}% использования Claude, лимит {{cap}}%",
+    "fable_share_detail": "Fable использовано {{fable}}%, все модели {{all}}%",
+    "fable_share_within_cap": "В пределах лимита {{cap}}%.",
+    "fable_share_over_cap": "Превышение лимита {{cap}}% на {{over}} п. п.",
+    "fable_share_no_use": "На этой неделе Claude не использовался.",
+    "fable_share_different_resets": "Время сброса различается или неизвестно; доля смешивает два окна.",
+    "weekly_comparison_title": "Недельное использование Fable и всех моделей",
+    "weekly_comparison_values": "Fable: {{fable}}% использовано · Все модели: {{all}}% · разница {{gap}} п. п.",
+    "weekly_comparison_all_ahead": "Общий лимит ближе к исчерпанию. Для подходящих задач выбирайте Fable; он тоже расходует общий лимит.",
+    "weekly_comparison_fable_ahead": "Лимит Fable ближе к исчерпанию.",
+    "weekly_comparison_even": "Оба недельных лимита использованы на одинаковый процент.",
+    "weekly_comparison_different_resets": "Время сброса различается или неизвестно; разница не предсказывает, какой лимит закончится первым.",
+    "weekly_comparison_source": "Anthropic OAuth · считано {{time}}",
+    "weekly_comparison_source_unknown": "Anthropic OAuth · время чтения неизвестно",
     "extra_usage_label": "Дополнительное использование",
     "free_reset_label": "Бесплатный сброс",
     "free_reset_value": "Сброс доступен · до {{date}}",
@@ -465,6 +483,16 @@
     "reset_credit_number": "Сброс {{index}}",
     "reset_credits_expiry_failed": "Не удалось загрузить срок действия ручных сбросов: {{message}}",
     "reset_credits_invalid_payload": "Недопустимый ответ о сроке действия ручных сбросов",
+    "reset_plan_title": "Израсходуйте до {{when}}, затем используйте сброс {{index}}",
+    "reset_plan_target": "Целевой срок",
+    "reset_plan_burn": "Темп",
+    "reset_plan_burn_value": "осталось {{remaining}}% · около {{rate}}%/день",
+    "reset_plan_burn_unknown": "остаток неизвестен",
+    "reset_plan_waste_reset": "Сброс бесполезен после недельного сброса",
+    "reset_plan_waste_expiry": "Сброс истекает",
+    "reset_plan_spend_now": "Окно почти израсходовано: подходящее время для сброса",
+    "reset_plan_late": "Срок прошёл: используйте сброс, когда окно израсходовано",
+    "reset_plan_hint": "Этот сброс истекает раньше недельного, поэтому цель — за 6 часов до истечения (или самое позднее дневное время не менее чем за 2 часа до него). Доведите счётчик до нуля к этому времени. Только отображение; ничего не расходуется.",
     "plan_plus": "Plus",
     "plan_team": "Team",
     "plan_free": "Free",
@@ -1730,19 +1758,6 @@
       "notLoaded": "Не загружено"
     }
   },
-  "cursor_quota": {
-    "title": "Cursor Quota",
-    "empty_title": "Cursor Ultra",
-    "empty_desc": "Cursor usage is read from the local IDE sign-in via the Usage Ledger sidecar.",
-    "idle": "Загрузить квоту",
-    "loading": "Loading quota...",
-    "load_failed": "Failed to load quota: {{message}}",
-    "empty_data": "No quota data available",
-    "unreachable": "Usage Ledger is unreachable (start it on 127.0.0.1:47193)",
-    "timeout": "Usage Ledger did not respond before the refresh deadline",
-    "stale_data": "Usage data is stale; refresh will retry automatically",
-    "refresh_button": "Обновить"
-  },
   "muse_quota": {
     "title": "Muse Quota",
     "empty_title": "Muse High Usage",
@@ -1756,6 +1771,11 @@
     "timeout": "Usage Ledger did not respond before the refresh deadline",
     "stale_data": "Usage data is stale; refresh will retry automatically",
     "refresh_button": "Обновить"
+  },
+  "project_share": {
+    "loading": "Загрузка общего доступа к проектам…",
+    "reconnecting": "Общий доступ к проектам временно недоступен. Автоматическое переподключение…",
+    "title": "Доли проектов"
   },
   "token_history": {
     "loading": "Loading token history…",

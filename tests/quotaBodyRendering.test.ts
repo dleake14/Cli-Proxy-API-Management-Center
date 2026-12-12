@@ -136,6 +136,63 @@ describe('CodexQuotaBody', () => {
     expect(markup).not.toContain('Soon');
   });
 
+  test('shows no spend-by plan when only the 5-hour window is known', () => {
+    const markup = renderToStaticMarkup(createElement(CodexQuotaBody, { quota, classes }));
+
+    expect(markup).not.toContain('codexResetPlan');
+  });
+
+  test('plans the soonest credit against the weekly reset with a burn pace', () => {
+    const weeklyReset = now + 5 * DAY_MS;
+    const planned: CodexQuotaState = {
+      ...quota,
+      windows: [
+        ...quota.windows,
+        {
+          id: 'weekly',
+          label: 'Weekly limit',
+          usedPercent: 40,
+          resetLabel: formatInstantShort(weeklyReset),
+          resetAtMs: weeklyReset,
+          periodHours: 168,
+        },
+      ],
+    };
+    const markup = renderToStaticMarkup(createElement(CodexQuotaBody, { quota: planned, classes }));
+
+    // Credit expires 11 days out, after the reset: the reset is the hard stop,
+    // and halfway to the expiry (5.5 days) would pass it, so the target is capped there.
+    expect(markup).toContain('data-reset-plan-phase="burn"');
+    expect(markup).toContain(`Use it up by ${formatInstantShort(weeklyReset)}, then spend reset 1`);
+    expect(markup).toContain('Reset worth nothing after the weekly reset');
+    expect(markup).toContain(formatInstantShort(weeklyReset));
+    expect(markup).toMatch(/60% left · about \d+%\/day/);
+    expect(markup).not.toContain('codexResetPlanUrgent');
+  });
+
+  test('turns urgent once the weekly window is nearly spent', () => {
+    const weeklyReset = now + 5 * DAY_MS;
+    const drained: CodexQuotaState = {
+      ...quota,
+      windows: [
+        ...quota.windows,
+        {
+          id: 'weekly',
+          label: 'Weekly limit',
+          usedPercent: 95,
+          resetLabel: formatInstantShort(weeklyReset),
+          resetAtMs: weeklyReset,
+          periodHours: 168,
+        },
+      ],
+    };
+    const markup = renderToStaticMarkup(createElement(CodexQuotaBody, { quota: drained, classes }));
+
+    expect(markup).toContain('data-reset-plan-phase="spend"');
+    expect(markup).toContain('codexResetPlanUrgent');
+    expect(markup).toContain('a good time to spend the reset');
+  });
+
   test('keeps the baked label alone when the store entry predates resetAtMs', () => {
     const stale: CodexQuotaState = {
       ...quota,
@@ -202,6 +259,24 @@ describe('KimiQuotaBody', () => {
 });
 
 describe('ClaudeQuotaBody', () => {
+  test('shows the weekly Fable gap with source and a routing cue', () => {
+    const resetAtMs = now + 4 * DAY_MS;
+    const quota: ClaudeQuotaState = {
+      status: 'success',
+      readAtMs: now,
+      windows: [
+        { id: 'seven-day', label: 'All models', usedPercent: 80, resetLabel: '', resetAtMs },
+        { id: 'seven-day-fable', label: 'Fable', usedPercent: 35, resetLabel: '', resetAtMs },
+      ],
+    };
+    const markup = renderToStaticMarkup(createElement(ClaudeQuotaBody, { quota, classes }));
+    expect(markup).toContain('Fable 35% used');
+    expect(markup).toContain('All models 80% used');
+    expect(markup).toContain('45 point gap');
+    expect(markup).toContain('All-model quota is closer');
+    expect(markup).toContain('Anthropic OAuth usage');
+  });
+
   test('pairs each window reset with a countdown', () => {
     const quota: ClaudeQuotaState = {
       status: 'success',

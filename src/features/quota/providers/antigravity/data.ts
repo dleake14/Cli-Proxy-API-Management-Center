@@ -30,6 +30,7 @@ import {
   isDisabledAuthFile,
 } from '@/utils/quota';
 import { normalizeAuthIndex } from '@/utils/authIndex';
+import { isHiddenAntigravityGroup } from '../../windowVisibility';
 import type { QuotaProviderData } from '../types';
 
 export type AntigravityQuotaData = {
@@ -169,7 +170,9 @@ const fetchAntigravityQuota = async (
         continue;
       }
 
-      const groups = buildAntigravityQuotaGroups(payload);
+      const groups = buildAntigravityQuotaGroups(payload).filter(
+        (group) => !isHiddenAntigravityGroup(group.label)
+      );
       if (groups.length === 0) {
         lastError = t('antigravity_quota.empty_models');
         continue;

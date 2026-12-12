@@ -35,6 +35,12 @@ export interface QuotaClassMap {
   codexResetCreditLabel: string;
   codexResetCreditTime: string;
   codexResetCreditsError: string;
+  // Codex 重置积分使用计划（何时用、烧多快）
+  codexResetPlan: string;
+  codexResetPlanUrgent: string;
+  codexResetPlanTitle: string;
+  codexResetPlanLine: string;
+  codexResetPlanValue: string;
   // Antigravity 分组
   antigravityQuotaGroup: string;
   antigravityQuotaGroupHeader: string;
@@ -72,6 +78,11 @@ export const QUOTA_CLASS_KEYS: readonly (keyof QuotaClassMap)[] = [
   'codexResetCreditLabel',
   'codexResetCreditTime',
   'codexResetCreditsError',
+  'codexResetPlan',
+  'codexResetPlanUrgent',
+  'codexResetPlanTitle',
+  'codexResetPlanLine',
+  'codexResetPlanValue',
   'antigravityQuotaGroup',
   'antigravityQuotaGroupHeader',
   'antigravityQuotaGroupTitle',

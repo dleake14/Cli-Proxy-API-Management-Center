@@ -31,3 +31,15 @@ Git history follows Conventional Commit style, for example `feat: add support fo
 ## Architecture & Configuration Notes
 
 This UI is not the proxy; it talks to the backend Management API under `/v0/management`. Treat backend contracts as the source of truth. For OAuth/provider changes, inspect `../CLIProxyAPI` before changing route names, provider keys, callback parameters, or auth-file semantics. Store no secrets in the repo; management keys are entered at runtime and persisted only in browser storage.
+
+## CPAMC standing rule (David, 2026-10-27)
+
+- The operator-selected remote management fallback backend key is exactly `cpamc`, lowercase and case-sensitive. Never rotate, randomize, replace, or migrate it without David explicitly requesting a change.
+- The private management-password file and backend configuration must accept that same key. All backend starts must go through `/home/david/cli-proxy-api/manage.sh`; never launch with an unrelated inherited MANAGEMENT_PASSWORD. Keep credentials out of frontend bundles.
+- A page HTTP 200 alone does not prove health. Verify an authenticated `/v0/management/config` request and a browser login through Windows localhost on port 8317. A 401/403 requires inspecting the response; stop repeated wrong-key requests before they trigger an IP ban. Correct the key before restarting the backend to clear a ban.
+- Preserve the prominent Usage Mix button above the Quota Windows heading. Its link uses the current hostname on port 6680. Preserve the mobile refresh ribbon's fixed viewport position during page and iframe scrolling.
+- After relevant changes, verify the deployed bundle at phone size, save top and scrolled screenshots, and confirm the button and refresh control remain usable. Preserve existing source work and a rollback copy. Never replace the customized bundle with upstream output during repair.
+
+## Passwordless network access (David, 2026-10-27)
+
+The public CPAMC gateway on port 8317 provides passwordless access on local/private and Tailscale networks. The backend binds only 127.0.0.1:18317. Keep the lowercase backend key in the private file; never embed it in frontend assets. Start and recover both through manage.sh. Preserve cross-origin restrictions. Do not restore uppercase CPAMC or a login prompt.

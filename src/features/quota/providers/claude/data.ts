@@ -35,6 +35,86 @@ export type ClaudeQuotaData = {
   windows: ClaudeQuotaWindow[];
   extraUsage?: ClaudeExtraUsage | null;
   planType?: string | null;
+  readAtMs: number;
+};
+
+export type ClaudeWeeklyComparison = {
+  fableUsed: number;
+  allUsed: number;
+  gap: number;
+  status: 'all_ahead' | 'fable_ahead' | 'even' | 'different_resets';
+};
+
+export const compareClaudeWeeklyUsage = (
+  windows: ClaudeQuotaWindow[]
+): ClaudeWeeklyComparison | null => {
+  const fable = windows.find((window) => window.id === 'seven-day-fable');
+  const all = windows.find((window) => window.id === 'seven-day');
+  if (!fable || !all || fable.usedPercent === null || all.usedPercent === null) return null;
+  if (!Number.isFinite(fable.usedPercent) || !Number.isFinite(all.usedPercent)) return null;
+
+  const fableUsed = Math.max(0, Math.min(100, fable.usedPercent));
+  const allUsed = Math.max(0, Math.min(100, all.usedPercent));
+  const gap = Math.round(Math.abs(allUsed - fableUsed));
+  const sameReset =
+    typeof fable.resetAtMs === 'number' &&
+    typeof all.resetAtMs === 'number' &&
+    fable.resetAtMs === all.resetAtMs;
+  return {
+    fableUsed,
+    allUsed,
+    gap,
+    status: !sameReset
+      ? 'different_resets'
+      : allUsed > fableUsed
+        ? 'all_ahead'
+        : fableUsed > allUsed
+          ? 'fable_ahead'
+          : 'even',
+  };
+};
+
+/** One percent of the Fable pool costs half a percent of the all-models pool. */
+export const CLAUDE_FABLE_POINT_RATE = 0.5;
+/** Fable cap as a share of weekly Claude usage (David, 2026-11-20: cost difference). */
+export const CLAUDE_FABLE_SHARE_CAP = 20;
+
+export type ClaudeFableShare = {
+  fableUsed: number;
+  allUsed: number;
+  /** Fable share of all-models Claude points used this week, 0-100; null before any use. */
+  share: number | null;
+  cap: number;
+  /** Points over the cap; 0 when within it. */
+  over: number;
+  status: 'within_cap' | 'over_cap' | 'no_use';
+  sameReset: boolean;
+};
+
+export const claudeFableShare = (windows: ClaudeQuotaWindow[]): ClaudeFableShare | null => {
+  const fable = windows.find((window) => window.id === 'seven-day-fable');
+  const all = windows.find((window) => window.id === 'seven-day');
+  if (!fable || !all || fable.usedPercent === null || all.usedPercent === null) return null;
+  if (!Number.isFinite(fable.usedPercent) || !Number.isFinite(all.usedPercent)) return null;
+
+  const fableUsed = Math.max(0, Math.min(100, fable.usedPercent));
+  const allUsed = Math.max(0, Math.min(100, all.usedPercent));
+  const fablePoints = Math.min(fableUsed * CLAUDE_FABLE_POINT_RATE, allUsed);
+  const share = allUsed > 0 ? (fablePoints / allUsed) * 100 : null;
+  const over = share === null ? 0 : Math.max(0, share - CLAUDE_FABLE_SHARE_CAP);
+  const sameReset =
+    typeof fable.resetAtMs === 'number' &&
+    typeof all.resetAtMs === 'number' &&
+    fable.resetAtMs === all.resetAtMs;
+  return {
+    fableUsed,
+    allUsed,
+    share,
+    cap: CLAUDE_FABLE_SHARE_CAP,
+    over,
+    status: share === null ? 'no_use' : over > 0 ? 'over_cap' : 'within_cap',
+    sameReset,
+  };
 };
 
 const findFableUsageLimit = (payload: ClaudeUsagePayload) => {
@@ -192,6 +272,28 @@ const fetchClaudeQuota = async (file: AuthFileItem, t: TFunction): Promise<Claud
     }),
   ]);
 
+  // This local account's proxy session can expire independently of Claude CLI.
+  // The Usage bridge owns credentials and the poll budget; preserve its read time.
+  let sidecar: { payload?: ClaudeUsagePayload; read_at_ms?: number; stale?: boolean } | null = null;
+  if (
+    file.name === 'claude-dleake14@gmail.com.json' &&
+    (usageResult.status === 'rejected' || usageResult.value.statusCode >= 400)
+  ) {
+    try {
+      const url = new URL('/claude-usage', window.location.href);
+      if (url.port !== '8317') url.port = '5173';
+      const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(25_000) });
+      if (response.ok) sidecar = await response.json();
+    } catch {
+      // Retain the original provider failure if the local fallback is unavailable.
+    }
+  }
+  if (sidecar?.payload && sidecar.stale === false && typeof sidecar.read_at_ms === 'number') {
+    const windows = buildClaudeQuotaWindows(sidecar.payload, t);
+    if (windows.length) {
+      return { windows, readAtMs: sidecar.read_at_ms };
+    }
+  }
   if (usageResult.status === 'rejected') {
     throw usageResult.reason;
   }
@@ -217,7 +319,7 @@ const fetchClaudeQuota = async (file: AuthFileItem, t: TFunction): Promise<Claud
         )
       : null;
 
-  return { windows, extraUsage: payload.extra_usage, planType };
+  return { windows, extraUsage: payload.extra_usage, planType, readAtMs: Date.now() };
 };
 
 export const CLAUDE_CONFIG: QuotaProviderData<ClaudeQuotaState, ClaudeQuotaData> = {
@@ -233,6 +335,7 @@ export const CLAUDE_CONFIG: QuotaProviderData<ClaudeQuotaState, ClaudeQuotaData>
     windows: data.windows,
     extraUsage: data.extraUsage,
     planType: data.planType,
+    readAtMs: data.readAtMs,
   }),
   buildErrorState: (message, status) => ({
     status: 'error',

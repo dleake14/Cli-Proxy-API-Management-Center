@@ -7,11 +7,8 @@ const PROBE_TIMEOUT_MS = 20_000;
 const RETRY_MS = 10_000;
 const MARKER = 'name="token-history"';
 
-// The bundled management API on 8317 has no Usage routes. Its CPAMC bridge on 5173 does.
 function pageUrl(): string {
-  const url = new URL(TOKEN_HISTORY_PATH, window.location.href);
-  if (window.location.port === '8317') url.port = '5173';
-  return url.href;
+  return new URL(TOKEN_HISTORY_PATH, window.location.href).href;
 }
 
 async function probe(url: string, signal: AbortSignal): Promise<boolean> {

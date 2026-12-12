@@ -26,5 +26,6 @@ export function resolveUsageSidecarUrl(
 
   const hostname = locationLike?.hostname?.trim() || fallbackHost;
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  return `http://${bracketIpv6(hostname)}:${usagePort}${normalizedPath}`;
+  const port = locationLike?.port === '8317' ? '8317' : usagePort;
+  return `http://${bracketIpv6(hostname)}:${port}${normalizedPath}`;
 }

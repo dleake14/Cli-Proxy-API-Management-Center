@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import type { TFunction } from 'i18next';
-import { buildClaudeQuotaWindows } from '@/features/quota/providers/claude/data';
+import {
+  buildClaudeQuotaWindows,
+  compareClaudeWeeklyUsage,
+} from '@/features/quota/providers/claude/data';
 import type { ClaudeUsagePayload } from '@/types';
 import { formatQuotaResetTime } from '@/utils/quota';
 
@@ -9,6 +12,34 @@ const modernReset = '2026-07-27T10:00:00.000000+00:00';
 const legacyReset = '2026-07-28T10:00:00.000000+00:00';
 
 describe('Claude Fable quota', () => {
+  test('identifies all-model quota closer to exhaustion on a shared reset', () => {
+    const windows = buildClaudeQuotaWindows(
+      {
+        seven_day: { utilization: 80, resets_at: modernReset },
+        iguana_necktie: { utilization: 35, resets_at: modernReset },
+      },
+      t
+    );
+    expect(compareClaudeWeeklyUsage(windows)).toEqual({
+      fableUsed: 35,
+      allUsed: 80,
+      gap: 45,
+      status: 'all_ahead',
+    });
+  });
+
+  test('does not predict exhaustion order from different resets or missing readings', () => {
+    const windows = buildClaudeQuotaWindows(
+      {
+        seven_day: { utilization: 80, resets_at: modernReset },
+        iguana_necktie: { utilization: 35, resets_at: legacyReset },
+      },
+      t
+    );
+    expect(compareClaudeWeeklyUsage(windows)?.status).toBe('different_resets');
+    expect(compareClaudeWeeklyUsage(windows.slice(0, 1))).toBeNull();
+  });
+
   test('builds a Fable window from the modern scoped limits payload', () => {
     const windows = buildClaudeQuotaWindows(
       {

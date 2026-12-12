@@ -18,6 +18,9 @@ import {
   clampTimelineZoomDays,
   TIMELINE_ZOOM_BOUNDS,
   scheduledRemainingAt,
+  sortTimelineLanes,
+  timelineLaneKey,
+  TIMELINE_LANE_ORDER,
   windowsIn,
   zoomCurrentSpan,
   zoomSpanAtAnchor,
@@ -499,7 +502,7 @@ describe('buildTimelineLane', () => {
     expect(lane.anchorMs).toBe(reset);
   });
 
-  test('stacks Fable above all-models in one compact Claude lane', () => {
+  test('splits Fable into its own Claude lane instead of stacking', () => {
     const reset = at(2026, 7, 1, 20);
     const lanes = buildTimelineLanes({
       ...base,
@@ -527,14 +530,42 @@ describe('buildTimelineLane', () => {
       maxPeriodHours: 14 * 24,
     });
 
-    expect(lanes).toHaveLength(1);
-    expect(lanes[0]?.displayName).toBe('Claude account');
-    expect(lanes[0]?.remaining).toBe(60);
-    expect(lanes[0]?.limits).toEqual([]);
-    expect(lanes[0]?.stackedBars).toEqual([
-      { id: 'seven-day-fable', label: 'Fable', remaining: 60, tone: 'fable' },
-      { id: 'seven-day', label: 'All models', remaining: 80, tone: 'primary' },
+    expect(lanes).toHaveLength(2);
+    expect(lanes.map((lane) => lane.displayName)).toEqual([
+      'Claude account',
+      'Claude account · Fable',
     ]);
+    expect(lanes.map((lane) => lane.remaining)).toEqual([80, 60]);
+    expect(lanes.map((lane) => timelineLaneKey(lane))).toEqual(['claude', 'fable']);
+    expect(lanes.every((lane) => lane.stackedBars === undefined)).toBe(true);
+  });
+
+  test('sortTimelineLanes puts Claude, Codex, Fable, Antigravity, Muse, Grok first and Cursor last', () => {
+    const lane = (name: string, provider: TimelineLane['provider']) =>
+      ({ name, provider }) as TimelineLane;
+    const sorted = sortTimelineLanes([
+      lane('Cursor Ultra', 'cursor'),
+      lane('grok', 'xai'),
+      lane('muse', 'muse'),
+      lane('claude:fable', 'claude'),
+      lane('kimi', 'kimi'),
+      lane('codex-b', 'codex'),
+      lane('codex-a', 'codex'),
+      lane('agy', 'antigravity'),
+      lane('claude', 'claude'),
+    ]);
+    expect(sorted.map((item) => item.name)).toEqual([
+      'claude',
+      'codex-b',
+      'codex-a',
+      'claude:fable',
+      'agy',
+      'muse',
+      'grok',
+      'kimi',
+      'Cursor Ultra',
+    ]);
+    expect(TIMELINE_LANE_ORDER[TIMELINE_LANE_ORDER.length - 1]).toBe('cursor');
   });
 
   test('stacks Cursor Models and Other Models in one lane without duplicate chips', () => {
@@ -1181,7 +1212,8 @@ describe('zoom and quota clock regressions', () => {
       } as never,
       maxPeriodHours: Infinity,
     });
-    expect(lanes.map((lane) => lane.anchorMs)).toEqual([reset, reset + DAY_MS]);
-    expect(lanes.map((lane) => lane.remaining)).toEqual([85, 80]);
+    // All-models lane first, Fable lane second; each keeps its own clock.
+    expect(lanes.map((lane) => lane.anchorMs)).toEqual([reset + DAY_MS, reset]);
+    expect(lanes.map((lane) => lane.remaining)).toEqual([80, 85]);
   });
 });

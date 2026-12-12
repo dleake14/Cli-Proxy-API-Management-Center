@@ -38,13 +38,13 @@ describe('resolveQuotaProviderType', () => {
 describe('classifyQuotaFiles', () => {
   test('uses the requested top-bar provider order', () => {
     expect(QUOTA_TAB_ORDER).toEqual([
-      'codex',
       'claude',
-      'xai',
+      'codex',
       'antigravity',
+      'muse',
+      'xai',
       'kimi',
       'cursor',
-      'muse',
     ]);
   });
 
@@ -59,13 +59,13 @@ describe('classifyQuotaFiles', () => {
   test('orders entries by provider tab order', () => {
     const entries = classifyQuotaFiles(FILES);
     expect(entries.map((entry) => entry.type)).toEqual([
-      'codex',
-      'codex',
       'claude',
+      'codex',
+      'codex',
+      'muse',
       'xai',
       'kimi',
       'cursor',
-      'muse',
     ]);
   });
 });
@@ -177,9 +177,9 @@ describe('sortQuotaEntries', () => {
       'claude-a.json',
       'codex-a.json',
       'codex-b.json',
+      'Muse High Usage',
       'kimi-a.json',
       'Cursor Ultra',
-      'Muse High Usage',
     ]);
   });
 
@@ -193,12 +193,12 @@ describe('sortQuotaEntries', () => {
     expect(byName(sorted)).toEqual([
       'codex-b.json',
       // unresolved tail, in the order classifyQuotaFiles produced
-      'codex-a.json',
       'claude-a.json',
+      'codex-a.json',
+      'Muse High Usage',
       'grok-a.json',
       'kimi-a.json',
       'Cursor Ultra',
-      'Muse High Usage',
     ]);
   });
 

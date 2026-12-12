@@ -29,13 +29,13 @@ let inFlight = false;
 
 /** Same source order as the /windows route: local bridge, 5173 bridge, then the sidecar. */
 function feedUrls(): string[] {
-  const bridge = new URL(FEED_PATH, window.location.href);
-  bridge.port = '5173';
   const local = new URL(FEED_PATH, window.location.href).href;
-  // The bundled management API on 8317 has no Usage routes.
+  if (window.location.port === '8317') return [local];
+  const bridge = new URL(local);
+  bridge.port = '5173';
   return [
     ...new Set([
-      ...(window.location.port === '8317' ? [bridge.href] : [local, bridge.href]),
+      local, bridge.href,
       resolveUsageSidecarUrl(FEED_PATH),
     ]),
   ];

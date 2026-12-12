@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   defaultDay,
   previousDay,
@@ -138,6 +138,9 @@ export function LedgerPage() {
           )}
         </div>
       </header>
+      <nav className={styles.relatedLinks} aria-label={t('nav.ledger')}>
+        <Link to="/share">{t('project_share.title')}</Link>
+      </nav>
       {originalMix && <LedgerMixFrame />}
       {!originalMix && (
         <>

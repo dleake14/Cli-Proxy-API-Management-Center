@@ -281,6 +281,49 @@
   padding: $spacing-xs $spacing-sm;
 }
 
+// Spend-by plan for the soonest reset credit: a use-by target, the burn pace
+// to arrive there empty, and the instant after which the credit is worthless.
+.codexResetPlan {
+  padding: 6px 8px;
+  border: 1px solid color-mix(in srgb, var(--border-color) 72%, transparent);
+  border-left: 3px solid var(--text-tertiary);
+  border-radius: $radius-sm;
+  background-color: color-mix(in srgb, var(--bg-secondary) 72%, transparent);
+  font-size: 12px;
+  line-height: 1.35;
+  min-width: 0;
+}
+
+.codexResetPlanUrgent {
+  border-left-color: var(--warning-border);
+  background-color: var(--warning-bg);
+}
+
+.codexResetPlanTitle {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.codexResetPlanTitle + .codexResetPlanLine {
+  margin-top: 4px;
+}
+
+.codexResetPlanLine {
+  display: flex;
+  justify-content: space-between;
+  gap: $spacing-sm;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+
+.codexResetPlanValue {
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: right;
+  white-space: nowrap;
+}
+
 .codexPlanSeparator {
   width: 1px;
   height: 12px;

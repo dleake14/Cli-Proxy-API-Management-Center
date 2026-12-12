@@ -319,6 +319,50 @@ button.quotaMessageAction {
   overflow-wrap: anywhere;
 }
 
+/* Spend-by plan for the soonest reset credit. The compact host carries the
+   emphasis on a left rule and a tint, matching its credit-row treatment. */
+.codexResetPlan {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 8px;
+  margin: 0 -6px;
+  border-left: 2px solid var(--text-tertiary);
+  border-radius: $radius-sm;
+  background-color: color-mix(in srgb, var(--bg-secondary) 72%, transparent);
+  font-size: $quota-font-size;
+}
+
+.codexResetPlanUrgent {
+  border-left-color: var(--warning-border);
+  background-color: var(--warning-bg);
+}
+
+.codexResetPlanTitle {
+  font-family: $font-mono;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.codexResetPlanLine {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+
+.codexResetPlanValue {
+  flex-shrink: 0;
+  font-family: $font-mono;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
 @include mobile {
   .quotaRowHeader {
     flex-direction: column;

@@ -96,6 +96,9 @@
     "status": "连接状态:"
   },
   "nav": {
+    "burn": "Burn",
+    "hist": "Hist",
+    "proj": "Proj",
     "windows": "Windows",
     "dashboard": "仪表盘",
     "quick_start": "快速开始",
@@ -112,6 +115,7 @@
     "ledger": "用量账本"
   },
   "nav_groups": {
+    "more": "More",
     "operate": "运行",
     "gateway": "网关",
     "observe": "观测",
@@ -372,7 +376,6 @@
     "quota_refresh_hint": "仅刷新该认证文件的额度",
     "quota_refresh_success": "已刷新 \"{{name}}\" 的额度",
     "quota_refresh_failed": "刷新 \"{{name}}\" 的额度失败：{{message}}",
-    "filter_cursor": "Cursor",
     "filter_muse": "Muse",
     "filter_meta": "Meta"
   },
@@ -424,13 +427,28 @@
     "refresh_button": "刷新",
     "fetch_all": "获取全部",
     "five_hour": "5 小时限额",
-    "seven_day": "7 天限额",
+    "seven_day": "全部模型 · 7 天限额",
     "seven_day_oauth_apps": "7 天 OAuth 应用",
     "seven_day_opus": "7 天 Opus",
     "seven_day_sonnet": "7 天 Sonnet",
     "seven_day_cowork": "7 天 Cowork",
     "iguana_necktie": "提供商配额项 (iguana_necktie)",
     "seven_day_fable": "fable",
+    "fable_share_title": "每周 Fable 占 Claude 用量",
+    "fable_share_values": "Fable 占 Claude 用量 {{share}}%，上限 {{cap}}%",
+    "fable_share_detail": "Fable 已用 {{fable}}%，全部模型已用 {{all}}%",
+    "fable_share_within_cap": "在 {{cap}}% 上限内。",
+    "fable_share_over_cap": "超出 {{cap}}% 上限 {{over}} 个百分点。",
+    "fable_share_no_use": "本周尚无 Claude 用量。",
+    "fable_share_different_resets": "重置时间不同或未知；该占比混合了两个窗口。",
+    "weekly_comparison_title": "每周 Fable 与全部模型用量",
+    "weekly_comparison_values": "Fable 已用 {{fable}}% · 全部模型已用 {{all}}% · 相差 {{gap}} 个百分点",
+    "weekly_comparison_all_ahead": "全部模型额度更接近上限。适合的 Claude 任务优先使用 Fable；Fable 也会消耗全部模型额度。",
+    "weekly_comparison_fable_ahead": "Fable 额度更接近上限。",
+    "weekly_comparison_even": "两个每周额度的已用百分比相同。",
+    "weekly_comparison_different_resets": "重置时间不同或未知；这个差值不能预测哪个额度先用完。",
+    "weekly_comparison_source": "Anthropic OAuth 用量 · 读取于 {{time}}",
+    "weekly_comparison_source_unknown": "Anthropic OAuth 用量 · 读取时间未知",
     "extra_usage_label": "额外用量",
     "free_reset_label": "免费重置",
     "free_reset_value": "可重置 · {{date}} 到期",
@@ -472,6 +490,16 @@
     "reset_credit_number": "第 {{index}} 次",
     "reset_credits_expiry_failed": "主动重置过期时间获取失败：{{message}}",
     "reset_credits_invalid_payload": "主动重置过期时间响应格式无效",
+    "reset_plan_title": "请在 {{when}} 前尽量用完，然后使用第 {{index}} 次重置",
+    "reset_plan_target": "目标时间",
+    "reset_plan_burn": "节奏",
+    "reset_plan_burn_value": "剩余 {{remaining}}% · 每天约 {{rate}}%",
+    "reset_plan_burn_unknown": "剩余比例未知",
+    "reset_plan_waste_reset": "每周重置后该重置不再有价值",
+    "reset_plan_waste_expiry": "重置过期时间",
+    "reset_plan_spend_now": "额度已接近用完：适合使用重置",
+    "reset_plan_late": "已过目标时间：用完额度后再使用重置",
+    "reset_plan_hint": "该重置早于每周重置到期，因此目标为到期前 6 小时（或到期前至少 2 小时内最晚的白天时间）。请在此之前将额度用至为空。仅供显示，不会消耗任何重置。",
     "reset_button": "重置额度",
     "reset_confirm_title": "重置 Codex 额度",
     "reset_confirm_message": "将消耗 1 次主动重置次数来重置 \"{{name}}\" 的 Codex 额度。是否继续？",
@@ -1752,19 +1780,6 @@
       "notLoaded": "未加载"
     }
   },
-  "cursor_quota": {
-    "title": "Cursor Quota",
-    "empty_title": "Cursor Ultra",
-    "empty_desc": "Cursor usage is read from the local IDE sign-in via the Usage Ledger sidecar.",
-    "idle": "加载额度",
-    "loading": "Loading quota...",
-    "load_failed": "Failed to load quota: {{message}}",
-    "empty_data": "No quota data available",
-    "unreachable": "Usage Ledger is unreachable (start it on 127.0.0.1:47193)",
-    "timeout": "Usage Ledger did not respond before the refresh deadline",
-    "stale_data": "Usage data is stale; refresh will retry automatically",
-    "refresh_button": "刷新"
-  },
   "muse_quota": {
     "title": "Muse Quota",
     "empty_title": "Muse High Usage",
@@ -1778,6 +1793,11 @@
     "timeout": "Usage Ledger did not respond before the refresh deadline",
     "stale_data": "Usage data is stale; refresh will retry automatically",
     "refresh_button": "刷新"
+  },
+  "project_share": {
+    "loading": "正在加载项目共享…",
+    "reconnecting": "项目共享暂时不可用。正在自动重新连接…",
+    "title": "项目分摊"
   },
   "token_history": {
     "loading": "Loading token history…",

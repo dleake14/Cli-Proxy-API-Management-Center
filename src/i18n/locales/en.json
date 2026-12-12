@@ -96,6 +96,9 @@
     "status": "Connection Status:"
   },
   "nav": {
+    "burn": "Burn",
+    "hist": "Hist",
+    "proj": "Proj",
     "windows": "Windows",
     "dashboard": "Dashboard",
     "quick_start": "Quick Start",
@@ -112,6 +115,7 @@
     "ledger": "Usage Ledger"
   },
   "nav_groups": {
+    "more": "More",
     "operate": "Operate",
     "gateway": "Gateway",
     "observe": "Observe",
@@ -372,7 +376,6 @@
     "quota_refresh_hint": "Refresh quota only for this credential",
     "quota_refresh_success": "Quota refreshed for \"{{name}}\"",
     "quota_refresh_failed": "Failed to refresh quota for \"{{name}}\": {{message}}",
-    "filter_cursor": "Cursor",
     "filter_muse": "Muse",
     "filter_meta": "Meta"
   },
@@ -424,13 +427,28 @@
     "refresh_button": "Refresh",
     "fetch_all": "Fetch All",
     "five_hour": "5-hour limit",
-    "seven_day": "7-day limit",
+    "seven_day": "All models · 7-day limit",
     "seven_day_oauth_apps": "7-day OAuth apps",
     "seven_day_opus": "7-day Opus",
     "seven_day_sonnet": "7-day Sonnet",
     "seven_day_cowork": "7-day Cowork",
     "iguana_necktie": "Provider bucket (iguana_necktie)",
     "seven_day_fable": "fable",
+    "fable_share_title": "Weekly Fable share of Claude",
+    "fable_share_values": "Fable is {{share}}% of Claude usage, cap {{cap}}%",
+    "fable_share_detail": "Fable {{fable}}% used, all models {{all}}% used",
+    "fable_share_within_cap": "Within the {{cap}}% cap.",
+    "fable_share_over_cap": "Over the {{cap}}% cap by {{over}} points.",
+    "fable_share_no_use": "No Claude use this week.",
+    "fable_share_different_resets": "Reset times differ or are unknown; the share mixes two windows.",
+    "weekly_comparison_title": "Weekly Fable vs all models",
+    "weekly_comparison_values": "Fable {{fable}}% used · All models {{all}}% used · {{gap}} point gap",
+    "weekly_comparison_all_ahead": "All-model quota is closer to its limit. Favor Fable for eligible Claude work; Fable also uses all-model quota.",
+    "weekly_comparison_fable_ahead": "Fable quota is closer to its limit.",
+    "weekly_comparison_even": "Both weekly quotas have the same percentage used.",
+    "weekly_comparison_different_resets": "Reset times differ or are unknown; this gap does not predict which quota runs out first.",
+    "weekly_comparison_source": "Anthropic OAuth usage · read {{time}}",
+    "weekly_comparison_source_unknown": "Anthropic OAuth usage · read time unavailable",
     "extra_usage_label": "Extra Usage",
     "free_reset_label": "Free reset",
     "free_reset_value": "Reset available expires {{date}}",
@@ -472,6 +490,16 @@
     "reset_credit_number": "Reset {{index}}",
     "reset_credits_expiry_failed": "Failed to load manual reset expiry: {{message}}",
     "reset_credits_invalid_payload": "Invalid manual reset expiry response",
+    "reset_plan_title": "Burn down to empty by {{when}}, then spend reset {{index}}",
+    "reset_plan_target": "Burn-down target",
+    "reset_plan_burn": "Pace",
+    "reset_plan_burn_value": "{{remaining}}% left · about {{rate}}%/day",
+    "reset_plan_burn_unknown": "remaining share unknown",
+    "reset_plan_waste_reset": "Reset worth nothing after the weekly reset",
+    "reset_plan_waste_expiry": "Reset expires",
+    "reset_plan_spend_now": "Window nearly used: a good time to spend the reset",
+    "reset_plan_late": "Target passed: spend the reset once the window is used",
+    "reset_plan_hint": "This reset expires before the weekly reset, so the target is 6 hours before it expires (or the latest daylight time at least 2 hours before). Aim the meter at empty by then. Display only; nothing is consumed.",
     "reset_button": "Reset quota",
     "reset_confirm_title": "Reset Codex quota",
     "reset_confirm_message": "This will consume 1 manual reset to reset the Codex quota for \"{{name}}\". Continue?",
@@ -1752,19 +1780,6 @@
       "notLoaded": "Not loaded"
     }
   },
-  "cursor_quota": {
-    "title": "Cursor Quota",
-    "empty_title": "Cursor Ultra",
-    "empty_desc": "Cursor usage is read from the local IDE sign-in via the Usage Ledger sidecar.",
-    "idle": "Load quota",
-    "loading": "Loading quota...",
-    "load_failed": "Failed to load quota: {{message}}",
-    "empty_data": "No quota data available",
-    "unreachable": "Usage Ledger is unreachable (start it on 127.0.0.1:47193)",
-    "timeout": "Usage Ledger did not respond before the refresh deadline",
-    "stale_data": "Usage data is stale; refresh will retry automatically",
-    "refresh_button": "Refresh"
-  },
   "muse_quota": {
     "title": "Muse Quota",
     "empty_title": "Muse High Usage",
@@ -1778,6 +1793,11 @@
     "timeout": "Usage Ledger did not respond before the refresh deadline",
     "stale_data": "Usage data is stale; refresh will retry automatically",
     "refresh_button": "Refresh"
+  },
+  "project_share": {
+    "loading": "Loading project share…",
+    "reconnecting": "Project Share is temporarily unavailable. Reconnecting automatically…",
+    "title": "Project Share"
   },
   "token_history": {
     "loading": "Loading token history…",

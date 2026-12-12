@@ -536,6 +536,11 @@ $lane-width: 210px;
     left: auto;
     right: 6px;
   }
+
+  // Neighbouring credits stack instead of printing over each other.
+  &[data-stagger='1'] {
+    top: 14px;
+  }
 }
 
 .laneIdle {

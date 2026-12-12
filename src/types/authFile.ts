@@ -8,7 +8,6 @@ import type { RecentRequestBucket } from '@/utils/recentRequests';
 export type AuthFileType =
   | 'qwen'
   | 'kimi'
-  | 'cursor'
   | 'muse'
   | 'gemini'
   | 'aistudio'

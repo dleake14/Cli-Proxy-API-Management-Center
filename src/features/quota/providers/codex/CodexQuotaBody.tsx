@@ -20,7 +20,10 @@ import { useNow } from '@/hooks/useNow';
 import { QuotaMeter } from '../../components/QuotaMeter';
 import { QuotaResetLabel } from '../../components/QuotaResetLabel';
 import { collectQuotaRowInstants, pickUrgentRowId, resetCreditRowId } from '../../resetSchedule';
+import { planResetCreditUse } from '../../resetCreditPlan';
+import { useUsagePaceFeed } from '../../useUsagePaceFeed';
 import { isHiddenCodexWindow } from '../../windowVisibility';
+import { ExtraUsageStrip } from '../../ExtraUsageStrip';
 import type { QuotaBodyProps, QuotaClassMap } from '../../types';
 
 const getPlanValueClass = (planType: string | null, classes: QuotaClassMap): string => {
@@ -30,6 +33,77 @@ const getPlanValueClass = (planType: string | null, classes: QuotaClassMap): str
   if (tier === 'premium') return classes.premiumPlanValue;
   return classes.codexPlanValue;
 };
+
+/** Required-burn trend: straight line from current remaining to zero at the target. Pure; needs no new data. */
+function BurnTrendSvg({
+  nowMs,
+  useByMs,
+  useByLabel,
+  remaining,
+}: {
+  nowMs: number;
+  useByMs: number;
+  useByLabel: string;
+  remaining: number;
+}) {
+  const W = 360;
+  const H = 116;
+  const padL = 30;
+  const padR = 10;
+  const padT = 8;
+  const padB = 16;
+  const span = Math.max(1, useByMs - nowMs);
+  const x = (t: number) => padL + ((t - nowMs) / span) * (W - padL - padR);
+  const y = (p: number) => padT + (1 - Math.max(0, Math.min(100, p)) / 100) * (H - padT - padB);
+  const startX = x(nowMs);
+  const startY = y(remaining);
+  const endX = x(useByMs);
+  const endY = y(0);
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      width="100%"
+      role="img"
+      aria-label={`Required trend: ${Math.round(remaining)}% now to 0% by ${useByLabel}`}
+    >
+      <title>{`Required trend to empty by ${useByLabel}`}</title>
+      {[0, 50, 100].map((grid) => (
+        <g key={grid}>
+          <line x1={padL} x2={W - padR} y1={y(grid)} y2={y(grid)} stroke="#999" strokeWidth={0.5} />
+          <text x={padL - 4} y={y(grid) + 3} textAnchor="end" fontSize={9} fill="#888">
+            {grid}
+          </text>
+        </g>
+      ))}
+      <text x={startX} y={H - 4} textAnchor="start" fontSize={9} fill="#888">
+        now
+      </text>
+      <text x={endX} y={H - 4} textAnchor="end" fontSize={9} fill="#888">
+        {useByLabel}
+      </text>
+      <line x1={startX} y1={startY} x2={endX} y2={endY} stroke="currentColor" strokeWidth={2} />
+      <circle cx={startX} cy={startY} r={3} fill="currentColor" />
+      <circle cx={endX} cy={endY} r={3} fill="currentColor" />
+      <text
+        x={Math.min(startX + 6, W - padR)}
+        y={Math.max(startY - 6, padT + 4)}
+        fontSize={10}
+        fontWeight={700}
+      >
+        {Math.round(remaining)}%
+      </text>
+      <text
+        x={Math.max(endX - 6, padL)}
+        y={endY - 6}
+        textAnchor="end"
+        fontSize={10}
+        fontWeight={700}
+      >
+        0%
+      </text>
+    </svg>
+  );
+}
 
 export function CodexQuotaBody({ quota, classes }: QuotaBodyProps<CodexQuotaState>) {
   const { t, i18n } = useTranslation();
@@ -44,12 +118,13 @@ export function CodexQuotaBody({ quota, classes }: QuotaBodyProps<CodexQuotaStat
   // the final hour before the reset or expiry.
   const soonestRowId = useMemo(
     () =>
-      pickUrgentRowId(
-        collectQuotaRowInstants('codex', { ...quota, windows: visibleWindows }),
-        now
-      ),
+      pickUrgentRowId(collectQuotaRowInstants('codex', { ...quota, windows: visibleWindows }), now),
     [quota, visibleWindows, now]
   );
+  // Burn-down plan for the soonest reset credit that expires inside the window.
+  // Display only: the card never consumes a credit on the user's behalf.
+  const feedGoal = useUsagePaceFeed().feed?.reset_plan;
+  const resetPlan = useMemo(() => planResetCreditUse(quota, now, feedGoal), [quota, now, feedGoal]);
   const planType = quota.planType ?? null;
   const subscriptionActiveUntil = quota.subscriptionActiveUntil ?? null;
   const rateLimitResetCreditsAvailableCount = quota.rateLimitResetCreditsAvailableCount ?? null;
@@ -87,6 +162,7 @@ export function CodexQuotaBody({ quota, classes }: QuotaBodyProps<CodexQuotaStat
 
   return (
     <>
+      <ExtraUsageStrip providerId="codex" />
       {(planLabel || expiryDisplay || rateLimitResetCreditsAvailableCount !== null) && (
         <div className={classes.codexPlan}>
           {planLabel && (
@@ -117,7 +193,9 @@ export function CodexQuotaBody({ quota, classes }: QuotaBodyProps<CodexQuotaStat
       {rateLimitResetCredits.length > 0 ? (
         <div className={classes.codexResetCredits}>
           <div className={classes.codexResetCreditsTitle}>
-            {t('codex_quota.reset_credits_expiry_label', { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time' })}
+            {t('codex_quota.reset_credits_expiry_label', {
+              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time',
+            })}
           </div>
           {rateLimitResetCredits.map((credit, index) => {
             const expiresAtMs = parseIsoToMs(credit.expiresAt);
@@ -160,6 +238,93 @@ export function CodexQuotaBody({ quota, classes }: QuotaBodyProps<CodexQuotaStat
           })}
         </div>
       ) : null}
+      {resetPlan &&
+        (() => {
+          const useBy = buildResetDisplay(
+            formatInstantShort(resetPlan.useByMs),
+            resetPlan.useByMs,
+            now,
+            locale
+          );
+          const wasteAt = buildResetDisplay(
+            formatInstantShort(resetPlan.wasteAtMs),
+            resetPlan.wasteAtMs,
+            now,
+            locale
+          );
+          const urgent = resetPlan.phase !== 'burn';
+          const burnValue =
+            resetPlan.remainingPercent === null || resetPlan.burnPerDayPercent === null
+              ? t('codex_quota.reset_plan_burn_unknown')
+              : t('codex_quota.reset_plan_burn_value', {
+                  remaining: Math.round(resetPlan.remainingPercent),
+                  rate: Math.round(resetPlan.burnPerDayPercent),
+                });
+          return (
+            <details
+              className={
+                urgent
+                  ? `${classes.codexResetPlan} ${classes.codexResetPlanUrgent}`
+                  : classes.codexResetPlan
+              }
+              data-reset-plan-phase={resetPlan.phase}
+            >
+              <summary className={classes.codexResetPlanTitle}>
+                {resetPlan.phase === 'spend'
+                  ? t('codex_quota.reset_plan_spend_now')
+                  : resetPlan.phase === 'late'
+                    ? t('codex_quota.reset_plan_late')
+                    : t('codex_quota.reset_plan_title', {
+                        index: resetPlan.creditIndex,
+                        when: useBy?.absolute ?? '',
+                      })}
+              </summary>
+              {resetPlan.phase === 'burn' && useBy && (
+                <div className={classes.codexResetPlanLine}>
+                  <span>{t('codex_quota.reset_plan_target')}</span>
+                  <span className={classes.codexResetPlanValue}>
+                    {useBy.relative ?? useBy.absolute}
+                  </span>
+                </div>
+              )}
+              <div className={classes.codexResetPlanLine}>
+                <span>{t('codex_quota.reset_plan_burn')}</span>
+                <span className={classes.codexResetPlanValue}>{burnValue}</span>
+              </div>
+              {wasteAt && (
+                <div className={classes.codexResetPlanLine}>
+                  <span>{t('codex_quota.reset_plan_waste_expiry')}</span>
+                  <span className={classes.codexResetPlanValue}>
+                    {wasteAt.absolute}
+                    {wasteAt.relative ? ` · ${wasteAt.relative}` : ''}
+                  </span>
+                </div>
+              )}
+              {resetPlan.remainingPercent !== null && resetPlan.useByMs > now && (
+                <>
+                  <div className={classes.codexResetPlanLine}>
+                    <span>
+                      {t('codex_quota.reset_plan_trend', { defaultValue: 'Required trend' })}
+                    </span>
+                    <span className={classes.codexResetPlanValue}>
+                      {t('codex_quota.reset_plan_trend_value', {
+                        defaultValue: '{{remaining}}% now to 0% by {{when}}',
+                        remaining: Math.round(resetPlan.remainingPercent),
+                        when: useBy?.absolute ?? '',
+                      })}
+                    </span>
+                  </div>
+                  <BurnTrendSvg
+                    nowMs={now}
+                    useByMs={resetPlan.useByMs}
+                    useByLabel={useBy?.absolute ?? ''}
+                    remaining={resetPlan.remainingPercent}
+                  />
+                </>
+              )}
+            </details>
+          );
+        })()}
       {(windows?.length ?? 0) === 0 ? (
         <div className={classes.quotaMessage}>{t('codex_quota.empty_windows')}</div>
       ) : (

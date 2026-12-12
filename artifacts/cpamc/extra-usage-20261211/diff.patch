@@ -1,0 +1,844 @@
+diff --git a/src/components/layout/MainLayout.tsx b/src/components/layout/MainLayout.tsx
+index f5de9f2..68a5b41 100644
+--- a/src/components/layout/MainLayout.tsx
++++ b/src/components/layout/MainLayout.tsx
+@@ -14,6 +14,7 @@ import {
+ import { NavLink, useLocation } from 'react-router-dom';
+ import { useTranslation } from 'react-i18next';
+ import { Button } from '@/components/ui/Button';
++import { ExtraUsageBanner } from './ExtraUsageBanner';
+ import { PageTransition } from '@/components/common/PageTransition';
+ import { MainRoutes } from '@/router/MainRoutes';
+ import { authFilesApi, pluginsApi } from '@/services/api';
+@@ -53,7 +54,11 @@ import { ClaudeQuotaMonitor } from '@/features/quota/ClaudeQuotaMonitor';
+ import { LANGUAGE_LABEL_KEYS, LANGUAGE_ORDER } from '@/utils/constants';
+ import { isSupportedLanguage } from '@/utils/language';
+ import { getSidebarShortcutLabel, isSidebarToggleShortcut } from '@/utils/sidebarShortcut';
+-import { readSidebarCollapsedDefault, writeShellUiState } from './shellUiState';
++import {
++  readMoreExpandedDefault,
++  readSidebarCollapsedDefault,
++  writeShellUiState,
++} from './shellUiState';
+ import type { Theme } from '@/types';
+ 
+ const sidebarIcons: Record<string, ReactNode> = {
+@@ -101,6 +106,8 @@ interface SidebarNavGroup {
+   id: string;
+   labelKey: string;
+   items: SidebarNavItem[];
++  hideLabel?: boolean;
++  collapsible?: boolean;
+ }
+ 
+ const flattenNavItems = (items: SidebarNavItem[]): SidebarNavLinkItem[] =>
+@@ -333,6 +340,7 @@ export function MainLayout() {
+   // (fixed width on the secondary display) and remembers a session toggle.
+   const [sidebarOpen, setSidebarOpen] = useState(false);
+   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsedDefault);
++  const [moreExpanded, setMoreExpanded] = useState(readMoreExpandedDefault);
+   const [authFilesCount, setAuthFilesCount] = useState<number | null>(null);
+   const [railTooltip, setRailTooltip] = useState<{
+     targetID: string;
+@@ -600,8 +608,20 @@ export function MainLayout() {
+ 
+   const navGroups: SidebarNavGroup[] = [
+     {
+-      id: 'operate',
+-      labelKey: 'nav_groups.operate',
++      id: 'primary',
++      labelKey: '',
++      hideLabel: true,
++      items: [
++        { path: '/windows', labelKey: 'nav.burn', icon: sidebarIcons.windows },
++        { path: '/history', labelKey: 'nav.hist', icon: sidebarIcons.dashboard },
++        { path: '/share', labelKey: 'nav.proj', icon: sidebarIcons.dashboard },
++        { path: '/ledger', labelKey: 'nav.ledger', icon: sidebarIcons.dashboard },
++      ],
++    },
++    {
++      id: 'more',
++      labelKey: 'nav_groups.more',
++      collapsible: true,
+       items: [
+         {
+           path: '/dashboard',
+@@ -610,12 +630,6 @@ export function MainLayout() {
+           icon: sidebarIcons.dashboard,
+         },
+         ...(!isApiKeyFunConfigured ? [quickStartNavItem] : []),
+-      ],
+-    },
+-    {
+-      id: 'gateway',
+-      labelKey: 'nav_groups.gateway',
+-      items: [
+         {
+           path: '/ai-providers',
+           labelKey: 'nav.ai_providers',
+@@ -640,48 +654,18 @@ export function MainLayout() {
+           icon: sidebarIcons.oauth,
+         },
+         ...(isApiKeyFunConfigured ? [quickStartNavItem] : []),
+-      ],
+-    },
+-    {
+-      id: 'observe',
+-      labelKey: 'nav_groups.observe',
+-      items: [
+-        {
+-          path: '/windows',
+-          labelKey: 'nav.windows',
+-          metaKey: 'nav_meta.windows',
+-          icon: sidebarIcons.windows,
+-        },
+         {
+           path: '/quota',
+           labelKey: 'nav.quota_management',
+           metaKey: 'nav_meta.quota_management',
+           icon: sidebarIcons.quota,
+         },
+-        {
+-          path: '/ledger',
+-          labelKey: 'nav.ledger',
+-          metaKey: 'nav_meta.ledger',
+-          icon: sidebarIcons.dashboard,
+-        },
+-        {
+-          path: '/history',
+-          labelKey: 'nav.history',
+-          metaKey: 'nav_meta.history',
+-          icon: sidebarIcons.dashboard,
+-        },
+         {
+           path: '/logs',
+           labelKey: 'nav.logs',
+           metaKey: 'nav_meta.logs',
+           icon: sidebarIcons.logs,
+         },
+-      ],
+-    },
+-    {
+-      id: 'control',
+-      labelKey: 'nav_groups.control',
+-      items: [
+         {
+           path: '/config',
+           labelKey: 'nav.config_management',
+@@ -710,17 +694,9 @@ export function MainLayout() {
+           metaKey: 'nav_meta.system_info',
+           icon: sidebarIcons.system,
+         },
++        ...pluginPageNavItems,
+       ],
+     },
+-    ...(pluginPageNavItems.length > 0
+-      ? [
+-          {
+-            id: 'plugin-pages',
+-            labelKey: 'nav_groups.plugin_pages',
+-            items: pluginPageNavItems,
+-          },
+-        ]
+-      : []),
+   ];
+   const navItems = navGroups.flatMap((group) => flattenNavItems(group.items));
+   const navOrder = navItems.map((item) => item.path);
+@@ -858,6 +834,14 @@ export function MainLayout() {
+     });
+   }, [hideRailTooltip]);
+ 
++  const toggleMoreExpanded = useCallback(() => {
++    setMoreExpanded((prev) => {
++      const next = !prev;
++      writeShellUiState({ moreExpanded: next });
++      return next;
++    });
++  }, []);
++
+   useEffect(() => {
+     const handleKeyDown = (event: KeyboardEvent) => {
+       if (isSidebarToggleShortcut(event)) {
+@@ -1001,6 +985,7 @@ export function MainLayout() {
+     : t('sidebar.toggle_expand', { defaultValue: 'Open navigation' });
+ 
+   const sidebarToggleLabel = sidebarCollapsed ? t('sidebar.expand') : t('sidebar.collapse');
++  const isEmbeddedPage = ['/windows', '/history', '/share'].includes(location.pathname);
+ 
+   return (
+     <div
+@@ -1009,6 +994,7 @@ export function MainLayout() {
+       }`}
+     >
+       <ClaudeQuotaMonitor />
++      <ExtraUsageBanner />
+       <div className="top-gradient-blur" aria-hidden="true" />
+ 
+       <header className="main-header" ref={headerRef}>
+@@ -1195,12 +1181,39 @@ export function MainLayout() {
+           <div className="nav-section">
+             {navGroups.map((group, idx) => (
+               <div className="nav-group" key={group.id}>
+-                {showSidebarLabels ? (
++                {group.hideLabel ? (
++                  !showSidebarLabels && idx > 0 ? (
++                    <div className="nav-group-divider" aria-hidden="true" />
++                  ) : null
++                ) : group.collapsible ? (
++                  <>
++                    {!showSidebarLabels && (
++                      <div className="nav-group-divider" aria-hidden="true" />
++                    )}
++                    <button
++                      type="button"
++                      className="nav-group-label nav-group-toggle"
++                      onClick={toggleMoreExpanded}
++                      title={t(group.labelKey)}
++                      aria-label={t(group.labelKey)}
++                      aria-expanded={moreExpanded}
++                    >
++                      <span>{t(group.labelKey)}</span>
++                      <span
++                        className={`nav-group-toggle-caret ${moreExpanded ? 'expanded' : ''}`}
++                        aria-hidden="true"
++                      >
++                        <IconChevronDown size={14} />
++                      </span>
++                    </button>
++                  </>
++                ) : showSidebarLabels ? (
+                   <div className="nav-group-label">{t(group.labelKey)}</div>
+                 ) : (
+                   idx > 0 && <div className="nav-group-divider" aria-hidden="true" />
+                 )}
+-                {group.items.map((item) => renderNavItem(item))}
++                {(!group.collapsible || moreExpanded) &&
++                  group.items.map((item) => renderNavItem(item))}
+               </div>
+             ))}
+           </div>
+@@ -1224,13 +1237,13 @@ export function MainLayout() {
+         <div
+           className={`content${isLogsPage ? ' content-logs' : ''}${
+             isPluginResourcePage ? ' content-plugin-resource' : ''
+-          }`}
++          }${isEmbeddedPage ? ' content-embedded' : ''}`}
+           ref={contentRef}
+         >
+           <main
+             className={`main-content${isLogsPage ? ' main-content-logs' : ''}${
+               isPluginResourcePage ? ' main-content-plugin-resource' : ''
+-            }`}
++            }${isEmbeddedPage ? ' main-content-embedded' : ''}`}
+           >
+             <PageTransition
+               render={(location) => <MainRoutes location={location} />}
+diff --git a/src/features/quota/providers/claude/ClaudeQuotaBody.tsx b/src/features/quota/providers/claude/ClaudeQuotaBody.tsx
+index 9eba583..18c832a 100644
+--- a/src/features/quota/providers/claude/ClaudeQuotaBody.tsx
++++ b/src/features/quota/providers/claude/ClaudeQuotaBody.tsx
+@@ -10,8 +10,10 @@ import { useNow } from '@/hooks/useNow';
+ import { QuotaMeter } from '../../components/QuotaMeter';
+ import { QuotaResetLabel } from '../../components/QuotaResetLabel';
+ import { collectQuotaRowInstants, pickUrgentRowId } from '../../resetSchedule';
++import { ExtraUsageStrip } from '../../ExtraUsageStrip';
+ import type { QuotaBodyProps } from '../../types';
+ import { activeClaudeResetOffers } from './resetOffer';
++import { claudeFableShare } from './data';
+ 
+ export function ClaudeQuotaBody({ quota, classes }: QuotaBodyProps<ClaudeQuotaState>) {
+   const { t, i18n } = useTranslation();
+@@ -24,9 +26,11 @@ export function ClaudeQuotaBody({ quota, classes }: QuotaBodyProps<ClaudeQuotaSt
+   const extraUsage = quota.extraUsage ?? null;
+   const planType = quota.planType ?? null;
+   const resetOffers = useMemo(() => activeClaudeResetOffers(now), [now]);
++  const fableShare = claudeFableShare(windows);
+ 
+   return (
+     <>
++      <ExtraUsageStrip providerId="claude" />
+       {planType && (
+         <div className={classes.codexPlan}>
+           <span className={classes.codexPlanLabel}>{t('claude_quota.plan_label')}</span>
+@@ -48,6 +52,47 @@ export function ClaudeQuotaBody({ quota, classes }: QuotaBodyProps<ClaudeQuotaSt
+           </span>
+         </div>
+       ))}
++      {fableShare && (
++        <div
++          role="status"
++          className={classes.quotaRow}
++          style={{ padding: '8px 10px', border: '1px solid var(--border-color)', borderRadius: 8 }}
++        >
++          <strong>{t('claude_quota.fable_share_title')}</strong>
++          <span>
++            {t('claude_quota.fable_share_values', {
++              share: fableShare.share === null ? '--' : Math.round(fableShare.share),
++              cap: fableShare.cap,
++            })}
++          </span>
++          <span>
++            {t('claude_quota.fable_share_detail', {
++              fable: Math.round(fableShare.fableUsed),
++              all: Math.round(fableShare.allUsed),
++            })}
++          </span>
++          <span
++            style={
++              fableShare.status === 'over_cap'
++                ? { color: 'var(--error-color, #dc2626)', fontWeight: 600 }
++                : undefined
++            }
++          >
++            {t(`claude_quota.fable_share_${fableShare.status}`, {
++              cap: fableShare.cap,
++              over: Math.round(fableShare.over),
++            })}
++          </span>
++          {!fableShare.sameReset && <span>{t('claude_quota.fable_share_different_resets')}</span>}
++          <span className={classes.quotaReset}>
++            {quota.readAtMs
++              ? t('claude_quota.weekly_comparison_source', {
++                  time: new Date(quota.readAtMs).toLocaleString(i18n.resolvedLanguage),
++                })
++              : t('claude_quota.weekly_comparison_source_unknown')}
++          </span>
++        </div>
++      )}
+       {windows.length === 0 ? (
+         <div className={classes.quotaMessage}>{t('claude_quota.empty_windows')}</div>
+       ) : (
+diff --git a/src/features/quota/providers/codex/CodexQuotaBody.tsx b/src/features/quota/providers/codex/CodexQuotaBody.tsx
+index cfd2187..d923d63 100644
+--- a/src/features/quota/providers/codex/CodexQuotaBody.tsx
++++ b/src/features/quota/providers/codex/CodexQuotaBody.tsx
+@@ -20,7 +20,10 @@ import { useNow } from '@/hooks/useNow';
+ import { QuotaMeter } from '../../components/QuotaMeter';
+ import { QuotaResetLabel } from '../../components/QuotaResetLabel';
+ import { collectQuotaRowInstants, pickUrgentRowId, resetCreditRowId } from '../../resetSchedule';
++import { planResetCreditUse } from '../../resetCreditPlan';
++import { useUsagePaceFeed } from '../../useUsagePaceFeed';
+ import { isHiddenCodexWindow } from '../../windowVisibility';
++import { ExtraUsageStrip } from '../../ExtraUsageStrip';
+ import type { QuotaBodyProps, QuotaClassMap } from '../../types';
+ 
+ const getPlanValueClass = (planType: string | null, classes: QuotaClassMap): string => {
+@@ -31,6 +34,77 @@ const getPlanValueClass = (planType: string | null, classes: QuotaClassMap): str
+   return classes.codexPlanValue;
+ };
+ 
++/** Required-burn trend: straight line from current remaining to zero at the target. Pure; needs no new data. */
++function BurnTrendSvg({
++  nowMs,
++  useByMs,
++  useByLabel,
++  remaining,
++}: {
++  nowMs: number;
++  useByMs: number;
++  useByLabel: string;
++  remaining: number;
++}) {
++  const W = 360;
++  const H = 116;
++  const padL = 30;
++  const padR = 10;
++  const padT = 8;
++  const padB = 16;
++  const span = Math.max(1, useByMs - nowMs);
++  const x = (t: number) => padL + ((t - nowMs) / span) * (W - padL - padR);
++  const y = (p: number) => padT + (1 - Math.max(0, Math.min(100, p)) / 100) * (H - padT - padB);
++  const startX = x(nowMs);
++  const startY = y(remaining);
++  const endX = x(useByMs);
++  const endY = y(0);
++  return (
++    <svg
++      viewBox={`0 0 ${W} ${H}`}
++      width="100%"
++      role="img"
++      aria-label={`Required trend: ${Math.round(remaining)}% now to 0% by ${useByLabel}`}
++    >
++      <title>{`Required trend to empty by ${useByLabel}`}</title>
++      {[0, 50, 100].map((grid) => (
++        <g key={grid}>
++          <line x1={padL} x2={W - padR} y1={y(grid)} y2={y(grid)} stroke="#999" strokeWidth={0.5} />
++          <text x={padL - 4} y={y(grid) + 3} textAnchor="end" fontSize={9} fill="#888">
++            {grid}
++          </text>
++        </g>
++      ))}
++      <text x={startX} y={H - 4} textAnchor="start" fontSize={9} fill="#888">
++        now
++      </text>
++      <text x={endX} y={H - 4} textAnchor="end" fontSize={9} fill="#888">
++        {useByLabel}
++      </text>
++      <line x1={startX} y1={startY} x2={endX} y2={endY} stroke="currentColor" strokeWidth={2} />
++      <circle cx={startX} cy={startY} r={3} fill="currentColor" />
++      <circle cx={endX} cy={endY} r={3} fill="currentColor" />
++      <text
++        x={Math.min(startX + 6, W - padR)}
++        y={Math.max(startY - 6, padT + 4)}
++        fontSize={10}
++        fontWeight={700}
++      >
++        {Math.round(remaining)}%
++      </text>
++      <text
++        x={Math.max(endX - 6, padL)}
++        y={endY - 6}
++        textAnchor="end"
++        fontSize={10}
++        fontWeight={700}
++      >
++        0%
++      </text>
++    </svg>
++  );
++}
++
+ export function CodexQuotaBody({ quota, classes }: QuotaBodyProps<CodexQuotaState>) {
+   const { t, i18n } = useTranslation();
+   const now = useNow();
+@@ -44,12 +118,13 @@ export function CodexQuotaBody({ quota, classes }: QuotaBodyProps<CodexQuotaStat
+   // the final hour before the reset or expiry.
+   const soonestRowId = useMemo(
+     () =>
+-      pickUrgentRowId(
+-        collectQuotaRowInstants('codex', { ...quota, windows: visibleWindows }),
+-        now
+-      ),
++      pickUrgentRowId(collectQuotaRowInstants('codex', { ...quota, windows: visibleWindows }), now),
+     [quota, visibleWindows, now]
+   );
++  // Burn-down plan for the soonest reset credit that expires inside the window.
++  // Display only: the card never consumes a credit on the user's behalf.
++  const feedGoal = useUsagePaceFeed().feed?.reset_plan;
++  const resetPlan = useMemo(() => planResetCreditUse(quota, now, feedGoal), [quota, now, feedGoal]);
+   const planType = quota.planType ?? null;
+   const subscriptionActiveUntil = quota.subscriptionActiveUntil ?? null;
+   const rateLimitResetCreditsAvailableCount = quota.rateLimitResetCreditsAvailableCount ?? null;
+@@ -87,6 +162,7 @@ export function CodexQuotaBody({ quota, classes }: QuotaBodyProps<CodexQuotaStat
+ 
+   return (
+     <>
++      <ExtraUsageStrip providerId="codex" />
+       {(planLabel || expiryDisplay || rateLimitResetCreditsAvailableCount !== null) && (
+         <div className={classes.codexPlan}>
+           {planLabel && (
+@@ -117,7 +193,9 @@ export function CodexQuotaBody({ quota, classes }: QuotaBodyProps<CodexQuotaStat
+       {rateLimitResetCredits.length > 0 ? (
+         <div className={classes.codexResetCredits}>
+           <div className={classes.codexResetCreditsTitle}>
+-            {t('codex_quota.reset_credits_expiry_label', { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time' })}
++            {t('codex_quota.reset_credits_expiry_label', {
++              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time',
++            })}
+           </div>
+           {rateLimitResetCredits.map((credit, index) => {
+             const expiresAtMs = parseIsoToMs(credit.expiresAt);
+@@ -160,6 +238,93 @@ export function CodexQuotaBody({ quota, classes }: QuotaBodyProps<CodexQuotaStat
+           })}
+         </div>
+       ) : null}
++      {resetPlan &&
++        (() => {
++          const useBy = buildResetDisplay(
++            formatInstantShort(resetPlan.useByMs),
++            resetPlan.useByMs,
++            now,
++            locale
++          );
++          const wasteAt = buildResetDisplay(
++            formatInstantShort(resetPlan.wasteAtMs),
++            resetPlan.wasteAtMs,
++            now,
++            locale
++          );
++          const urgent = resetPlan.phase !== 'burn';
++          const burnValue =
++            resetPlan.remainingPercent === null || resetPlan.burnPerDayPercent === null
++              ? t('codex_quota.reset_plan_burn_unknown')
++              : t('codex_quota.reset_plan_burn_value', {
++                  remaining: Math.round(resetPlan.remainingPercent),
++                  rate: Math.round(resetPlan.burnPerDayPercent),
++                });
++          return (
++            <details
++              className={
++                urgent
++                  ? `${classes.codexResetPlan} ${classes.codexResetPlanUrgent}`
++                  : classes.codexResetPlan
++              }
++              data-reset-plan-phase={resetPlan.phase}
++            >
++              <summary className={classes.codexResetPlanTitle}>
++                {resetPlan.phase === 'spend'
++                  ? t('codex_quota.reset_plan_spend_now')
++                  : resetPlan.phase === 'late'
++                    ? t('codex_quota.reset_plan_late')
++                    : t('codex_quota.reset_plan_title', {
++                        index: resetPlan.creditIndex,
++                        when: useBy?.absolute ?? '',
++                      })}
++              </summary>
++              {resetPlan.phase === 'burn' && useBy && (
++                <div className={classes.codexResetPlanLine}>
++                  <span>{t('codex_quota.reset_plan_target')}</span>
++                  <span className={classes.codexResetPlanValue}>
++                    {useBy.relative ?? useBy.absolute}
++                  </span>
++                </div>
++              )}
++              <div className={classes.codexResetPlanLine}>
++                <span>{t('codex_quota.reset_plan_burn')}</span>
++                <span className={classes.codexResetPlanValue}>{burnValue}</span>
++              </div>
++              {wasteAt && (
++                <div className={classes.codexResetPlanLine}>
++                  <span>{t('codex_quota.reset_plan_waste_expiry')}</span>
++                  <span className={classes.codexResetPlanValue}>
++                    {wasteAt.absolute}
++                    {wasteAt.relative ? ` · ${wasteAt.relative}` : ''}
++                  </span>
++                </div>
++              )}
++              {resetPlan.remainingPercent !== null && resetPlan.useByMs > now && (
++                <>
++                  <div className={classes.codexResetPlanLine}>
++                    <span>
++                      {t('codex_quota.reset_plan_trend', { defaultValue: 'Required trend' })}
++                    </span>
++                    <span className={classes.codexResetPlanValue}>
++                      {t('codex_quota.reset_plan_trend_value', {
++                        defaultValue: '{{remaining}}% now to 0% by {{when}}',
++                        remaining: Math.round(resetPlan.remainingPercent),
++                        when: useBy?.absolute ?? '',
++                      })}
++                    </span>
++                  </div>
++                  <BurnTrendSvg
++                    nowMs={now}
++                    useByMs={resetPlan.useByMs}
++                    useByLabel={useBy?.absolute ?? ''}
++                    remaining={resetPlan.remainingPercent}
++                  />
++                </>
++              )}
++            </details>
++          );
++        })()}
+       {(windows?.length ?? 0) === 0 ? (
+         <div className={classes.quotaMessage}>{t('codex_quota.empty_windows')}</div>
+       ) : (
+diff --git a/src/features/quota/usagePace.ts b/src/features/quota/usagePace.ts
+index d0db7c9..7e0fa2e 100644
+--- a/src/features/quota/usagePace.ts
++++ b/src/features/quota/usagePace.ts
+@@ -18,6 +18,7 @@
+ 
+ import { HOUR_MS, MINUTE_MS } from '@/utils/time/durations';
+ import { thisWeekCodexGoalMs } from './resetCreditPlan';
++import type { FiveHourFeed } from './fiveHour';
+ 
+ /** One meter row of `/quota-windows-data` (Usage `quota/windows_page.py`). */
+ export interface UsageFeedMeter {
+@@ -53,11 +54,31 @@ export interface UsageFeedResetPlan {
+   target_basis?: string;
+ }
+ 
++/** Server-planned use-by goal for the Claude weekly meter (Usage `claude_goal`). */
++export interface UsageFeedClaudeGoal {
++  meter: string;
++  use_by: string;
++}
++
++/** One outstanding banked reset credit (Usage `reset_credits`). */
++export interface UsageFeedResetCredit {
++  provider: string;
++  scope?: string | null;
++  expires_at: string;
++  moves_clock?: boolean;
++}
++
+ export interface UsageFeed {
+   now?: string;
+   meters: UsageFeedMeter[];
+   history?: Record<string, UsageFeedHistory>;
+   reset_plan?: UsageFeedResetPlan | null;
++  claude_goal?: UsageFeedClaudeGoal | null;
++  reset_credits?: UsageFeedResetCredit[] | null;
++  /** Gemini and Muse 5-hour limits (Usage `quota/five_hour.py`). */
++  five_hour?: FiveHourFeed | null;
++  /** Extra-usage takeover block; absent or errored means render nothing. */
++  extra_usage?: unknown;
+ }
+ 
+ export type PaceVerdict = 'behind' | 'on' | 'runs_out' | 'burned' | 'early' | 'stale';
+@@ -230,7 +251,13 @@ export function buildPaceRows(feed: UsageFeed, nowMs: number): PaceRow[] {
+   return feed.meters
+     .map((meter) => {
+       const plan = feed.reset_plan;
+-      const feedGoalMs = plan && plan.meter === meter.id ? Date.parse(plan.use_by) : null;
++      const claudeGoal = feed.claude_goal;
++      const feedGoalMs =
++        plan && plan.meter === meter.id
++          ? Date.parse(plan.use_by)
++          : claudeGoal && claudeGoal.meter === meter.id
++            ? Date.parse(claudeGoal.use_by)
++            : null;
+       // This week only: with no feed plan, the Codex line still burns to Mon
+       // noon CT so it hits zero at the midpoint. A feed plan keeps precedence.
+       const goalMs =
+diff --git a/src/components/layout/ExtraUsageBanner.tsx b/src/components/layout/ExtraUsageBanner.tsx
+new file mode 100644
+index 0000000..bc49925
+--- /dev/null
++++ b/src/components/layout/ExtraUsageBanner.tsx
+@@ -0,0 +1,61 @@
++import { useEffect, useRef } from 'react';
++import { useUsagePaceFeed } from '@/features/quota/useUsagePaceFeed';
++import { displayedExtraUsage, formatPct, sinceChicago } from '@/features/quota/extraUsage';
++import styles from './ExtraUsageBanner.module.scss';
++
++const ROOT_CLASS = 'extra-usage-on';
++const RED_CLASS = 'extra-usage-red';
++
++export function ExtraUsageBanner() {
++  const { feed } = useUsagePaceFeed();
++  const rows = displayedExtraUsage(feed?.extra_usage);
++  const ref = useRef<HTMLDivElement>(null);
++  const on = rows.length > 0;
++  const red = rows.some((r) => r.goal === 'avoid');
++
++  useEffect(() => {
++    const root = document.documentElement;
++    root.classList.toggle(ROOT_CLASS, on);
++    root.classList.toggle(RED_CLASS, on && red);
++    const el = ref.current;
++    if (!on || !el) {
++      root.style.removeProperty('--extra-banner-h');
++      return;
++    }
++    const sync = () => root.style.setProperty('--extra-banner-h', `${el.offsetHeight}px`);
++    sync();
++    const ro = new ResizeObserver(sync);
++    ro.observe(el);
++    return () => {
++      ro.disconnect();
++      root.classList.remove(ROOT_CLASS, RED_CLASS);
++      root.style.removeProperty('--extra-banner-h');
++    };
++  }, [on, red]);
++
++  if (!on) return null;
++  return (
++    <>
++      <div className={styles.frame} aria-hidden="true" />
++      <div ref={ref} className={styles.banner} role="status">
++        {rows.map((r) => {
++          const since = sinceChicago(r.since);
++          const used = [r.usedLabel ? `${r.usedLabel} used` : null, formatPct(r.usedPct)]
++            .filter(Boolean)
++            .join(' ');
++          return (
++            <div key={r.id} className={`${styles.row} ${r.goal === 'burn' ? styles.amber : styles.red}`}>
++              <strong className={styles.name}>{r.name}</strong>
++              <span className={styles.pill}><span>{r.test ? 'EXTRA TEST' : 'EXTRA'}</span></span>
++              {r.stale && <span className={styles.pillAlt}>stale</span>}
++              {r.remainingLabel && <span>{`${r.remainingLabel}${r.enabled ? ' left' : ''}`}</span>}
++              {used && <span>{used}</span>}
++              {since && <span>{`since ${since}`}</span>}
++              {r.nextStepPct !== null && <span>{`next alert ${r.nextStepPct}%`}</span>}
++            </div>
++          );
++        })}
++      </div>
++    </>
++  );
++}
+diff --git a/src/components/layout/ExtraUsageBanner.module.scss b/src/components/layout/ExtraUsageBanner.module.scss
+new file mode 100644
+index 0000000..1a6f3ac
+--- /dev/null
++++ b/src/components/layout/ExtraUsageBanner.module.scss
+@@ -0,0 +1,71 @@
++.frame {
++  position: fixed;
++  inset: 0;
++  z-index: 100000;
++  pointer-events: none;
++  box-shadow: inset 0 0 0 4px #f59e0b;
++}
++
++:global(html.extra-usage-red) .frame {
++  box-shadow: inset 0 0 0 4px #e5484d;
++}
++
++.banner {
++  position: sticky;
++  top: 0;
++  z-index: 99999;
++  flex: 0 0 auto;
++  width: 100%;
++  box-sizing: border-box;
++  padding: 4px 8px;
++  display: flex;
++  flex-direction: column;
++  gap: 2px;
++  background: #1a1a1d;
++  font-size: 12px;
++  line-height: 1.3;
++}
++
++.row {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  gap: 2px 8px;
++  padding: 2px 6px;
++  border-left: 4px solid currentColor;
++  font-variant-numeric: tabular-nums;
++  min-width: 0;
++}
++
++.red {
++  color: #ff8589;
++  background: rgba(229, 72, 77, 0.2);
++}
++
++.amber {
++  color: #fbbf24;
++  background: rgba(245, 158, 11, 0.2);
++}
++
++.name { font-weight: 700; }
++
++.pill,
++.pillAlt {
++  white-space: nowrap;
++  padding: 0 6px;
++  border-radius: 999px;
++  font-size: 11px;
++  font-weight: 700;
++  letter-spacing: 0.04em;
++}
++
++.pill { background: currentColor; }
++.pill > * { color: #1a1a1d; }
++.pillAlt { border: 1px solid currentColor; }
++
++:global(html.extra-usage-on) {
++  :global(.app-shell) :global(.main-header) :global(.header-actions),
++  :global(.app-shell) :global(.main-header) :global(.mobile-sidebar-actions) {
++    margin-top: var(--extra-banner-h, 0px);
++  }
++}
+diff --git a/src/features/quota/ExtraUsageStrip.tsx b/src/features/quota/ExtraUsageStrip.tsx
+new file mode 100644
+index 0000000..c61624d
+--- /dev/null
++++ b/src/features/quota/ExtraUsageStrip.tsx
+@@ -0,0 +1,35 @@
++import { useUsagePaceFeed } from './useUsagePaceFeed';
++import { displayedExtraUsage, formatPct } from './extraUsage';
++
++const COLORS = { avoid: '#e5484d', burn: '#f59e0b' } as const;
++
++/** Compact card strip; renders nothing unless this provider displays. */
++export function ExtraUsageStrip({ providerId }: { providerId: string }) {
++  const { feed } = useUsagePaceFeed();
++  const p = displayedExtraUsage(feed?.extra_usage).find((r) => r.id === providerId);
++  if (!p) return null;
++  const color = COLORS[p.goal];
++  const pct = formatPct(p.usedPct);
++  return (
++    <div
++      role="status"
++      style={{
++        display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 8px',
++        padding: '4px 8px', marginBottom: 6, borderLeft: `4px solid ${color}`, borderRadius: 4,
++        background: `${color}33`, color, fontSize: 12, fontVariantNumeric: 'tabular-nums',
++      }}
++    >
++      <span
++        style={{
++          background: color, color: '#1a1a1d', padding: '0 6px', borderRadius: 999,
++          fontWeight: 700, fontSize: 11, whiteSpace: 'nowrap',
++        }}
++      >
++        {p.test ? 'EXTRA TEST' : 'EXTRA'}
++      </span>
++      {p.stale && <span>stale</span>}
++      {p.remainingLabel && <span>{`${p.remainingLabel}${p.enabled ? ' left' : ''}`}</span>}
++      {pct && <span>{`${pct} used`}</span>}
++    </div>
++  );
++}
+diff --git a/src/features/quota/extraUsage.ts b/src/features/quota/extraUsage.ts
+new file mode 100644
+index 0000000..6f7f3b8
+--- /dev/null
++++ b/src/features/quota/extraUsage.ts
+@@ -0,0 +1,60 @@
++/** React-free parser for the `extra_usage` block of the Usage feed. */
++
++export interface ExtraUsageProvider {
++  id: string;
++  name: string;
++  goal: 'avoid' | 'burn';
++  enabled: boolean;
++  active: boolean;
++  test: boolean;
++  stale: boolean;
++  since: string | null;
++  remainingLabel: string | null;
++  usedLabel: string | null;
++  usedPct: number | null;
++  nextStepPct: number | null;
++}
++
++const rec = (v: unknown): Record<string, unknown> | null =>
++  typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : null;
++const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null);
++const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
++
++/** Providers to show, Claude first. Empty when the block is absent or malformed. */
++export function displayedExtraUsage(block: unknown): ExtraUsageProvider[] {
++  const list = rec(block)?.providers;
++  if (!Array.isArray(list)) return [];
++  const out: ExtraUsageProvider[] = [];
++  for (const raw of list) {
++    const p = rec(raw);
++    const id = p && str(p.id);
++    if (!p || !id || p.display !== true) continue;
++    const enabled = p.enabled !== false;
++    out.push({
++      id,
++      name: str(p.name) ?? id,
++      goal: p.goal === 'burn' ? 'burn' : 'avoid',
++      enabled,
++      active: p.active === true,
++      test: p.test === true,
++      stale: p.stale === true,
++      since: str(p.since),
++      remainingLabel: enabled ? str(p.remaining_label) : 'Off',
++      usedLabel: str(p.used_label),
++      usedPct: num(p.used_pct),
++      nextStepPct: num(p.next_step_pct),
++    });
++  }
++  return out.sort((a, b) => (a.id === 'claude' ? -1 : b.id === 'claude' ? 1 : 0));
++}
++
++export const formatPct = (v: number | null): string | null => (v === null ? null : `${v.toFixed(1)}%`);
++
++export function sinceChicago(iso: string | null): string | null {
++  if (!iso) return null;
++  const d = new Date(iso);
++  if (Number.isNaN(d.getTime())) return null;
++  return new Intl.DateTimeFormat('en-GB', {
++    timeZone: 'America/Chicago', hour: '2-digit', minute: '2-digit', hour12: false,
++  }).format(d);
++}

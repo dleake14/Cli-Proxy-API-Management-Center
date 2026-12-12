@@ -18,6 +18,7 @@
 
 import { HOUR_MS, MINUTE_MS } from '@/utils/time/durations';
 import { thisWeekCodexGoalMs } from './resetCreditPlan';
+import type { FiveHourFeed } from './fiveHour';
 
 /** One meter row of `/quota-windows-data` (Usage `quota/windows_page.py`). */
 export interface UsageFeedMeter {
@@ -53,11 +54,31 @@ export interface UsageFeedResetPlan {
   target_basis?: string;
 }
 
+/** Server-planned use-by goal for the Claude weekly meter (Usage `claude_goal`). */
+export interface UsageFeedClaudeGoal {
+  meter: string;
+  use_by: string;
+}
+
+/** One outstanding banked reset credit (Usage `reset_credits`). */
+export interface UsageFeedResetCredit {
+  provider: string;
+  scope?: string | null;
+  expires_at: string;
+  moves_clock?: boolean;
+}
+
 export interface UsageFeed {
   now?: string;
   meters: UsageFeedMeter[];
   history?: Record<string, UsageFeedHistory>;
   reset_plan?: UsageFeedResetPlan | null;
+  claude_goal?: UsageFeedClaudeGoal | null;
+  reset_credits?: UsageFeedResetCredit[] | null;
+  /** Gemini and Muse 5-hour limits (Usage `quota/five_hour.py`). */
+  five_hour?: FiveHourFeed | null;
+  /** Extra-usage takeover block; absent or errored means render nothing. */
+  extra_usage?: unknown;
 }
 
 export type PaceVerdict = 'behind' | 'on' | 'runs_out' | 'burned' | 'early' | 'stale';
@@ -230,7 +251,13 @@ export function buildPaceRows(feed: UsageFeed, nowMs: number): PaceRow[] {
   return feed.meters
     .map((meter) => {
       const plan = feed.reset_plan;
-      const feedGoalMs = plan && plan.meter === meter.id ? Date.parse(plan.use_by) : null;
+      const claudeGoal = feed.claude_goal;
+      const feedGoalMs =
+        plan && plan.meter === meter.id
+          ? Date.parse(plan.use_by)
+          : claudeGoal && claudeGoal.meter === meter.id
+            ? Date.parse(claudeGoal.use_by)
+            : null;
       // This week only: with no feed plan, the Codex line still burns to Mon
       // noon CT so it hits zero at the midpoint. A feed plan keeps precedence.
       const goalMs =

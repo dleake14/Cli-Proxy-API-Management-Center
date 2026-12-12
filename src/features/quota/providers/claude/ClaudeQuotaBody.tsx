@@ -10,8 +10,10 @@ import { useNow } from '@/hooks/useNow';
 import { QuotaMeter } from '../../components/QuotaMeter';
 import { QuotaResetLabel } from '../../components/QuotaResetLabel';
 import { collectQuotaRowInstants, pickUrgentRowId } from '../../resetSchedule';
+import { ExtraUsageStrip } from '../../ExtraUsageStrip';
 import type { QuotaBodyProps } from '../../types';
 import { activeClaudeResetOffers } from './resetOffer';
+import { claudeFableShare } from './data';
 
 export function ClaudeQuotaBody({ quota, classes }: QuotaBodyProps<ClaudeQuotaState>) {
   const { t, i18n } = useTranslation();
@@ -24,9 +26,11 @@ export function ClaudeQuotaBody({ quota, classes }: QuotaBodyProps<ClaudeQuotaSt
   const extraUsage = quota.extraUsage ?? null;
   const planType = quota.planType ?? null;
   const resetOffers = useMemo(() => activeClaudeResetOffers(now), [now]);
+  const fableShare = claudeFableShare(windows);
 
   return (
     <>
+      <ExtraUsageStrip providerId="claude" />
       {planType && (
         <div className={classes.codexPlan}>
           <span className={classes.codexPlanLabel}>{t('claude_quota.plan_label')}</span>
@@ -48,6 +52,47 @@ export function ClaudeQuotaBody({ quota, classes }: QuotaBodyProps<ClaudeQuotaSt
           </span>
         </div>
       ))}
+      {fableShare && (
+        <div
+          role="status"
+          className={classes.quotaRow}
+          style={{ padding: '8px 10px', border: '1px solid var(--border-color)', borderRadius: 8 }}
+        >
+          <strong>{t('claude_quota.fable_share_title')}</strong>
+          <span>
+            {t('claude_quota.fable_share_values', {
+              share: fableShare.share === null ? '--' : Math.round(fableShare.share),
+              cap: fableShare.cap,
+            })}
+          </span>
+          <span>
+            {t('claude_quota.fable_share_detail', {
+              fable: Math.round(fableShare.fableUsed),
+              all: Math.round(fableShare.allUsed),
+            })}
+          </span>
+          <span
+            style={
+              fableShare.status === 'over_cap'
+                ? { color: 'var(--error-color, #dc2626)', fontWeight: 600 }
+                : undefined
+            }
+          >
+            {t(`claude_quota.fable_share_${fableShare.status}`, {
+              cap: fableShare.cap,
+              over: Math.round(fableShare.over),
+            })}
+          </span>
+          {!fableShare.sameReset && <span>{t('claude_quota.fable_share_different_resets')}</span>}
+          <span className={classes.quotaReset}>
+            {quota.readAtMs
+              ? t('claude_quota.weekly_comparison_source', {
+                  time: new Date(quota.readAtMs).toLocaleString(i18n.resolvedLanguage),
+                })
+              : t('claude_quota.weekly_comparison_source_unknown')}
+          </span>
+        </div>
+      )}
       {windows.length === 0 ? (
         <div className={classes.quotaMessage}>{t('claude_quota.empty_windows')}</div>
       ) : (

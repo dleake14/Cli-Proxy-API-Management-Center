@@ -9,6 +9,7 @@ import { QuotaPage } from '@/features/quota/QuotaPage';
 import { LedgerPage } from '@/pages/LedgerPage';
 import { TokenHistoryPage } from '@/pages/TokenHistoryPage';
 import { QuotaWindowsPage } from '@/pages/QuotaWindowsPage';
+import { ProjectSharePage } from '@/pages/ProjectSharePage';
 import { PluginResourcePage } from '@/features/plugins/PluginResourcePage';
 import { PluginsPage } from '@/features/plugins/PluginsPage';
 import { PluginStorePage } from '@/features/plugins/PluginStorePage';
@@ -33,6 +34,7 @@ export const createMainRoutes = (supportsPlugin: boolean): RouteObject[] => [
   { path: '/quota', element: <QuotaPage /> },
   { path: '/ledger', element: <LedgerPage /> },
   { path: '/history', element: <TokenHistoryPage /> },
+  { path: '/share', element: <ProjectSharePage /> },
   ...(supportsPlugin
     ? [
         { path: '/plugin-pages/:pluginId/:menuIndex', element: <PluginResourcePage /> },

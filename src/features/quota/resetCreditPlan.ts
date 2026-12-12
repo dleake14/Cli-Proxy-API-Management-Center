@@ -172,7 +172,11 @@ function pickGoverningWindow(windows: readonly WindowLike[], nowMs: number): Win
 }
 
 /** Plan for the soonest available credit that expires before the governing window resets; else null. */
-export function planResetCreditUse(quota: unknown, nowMs: number): ResetCreditPlan | null {
+export function planResetCreditUse(
+  quota: unknown,
+  nowMs: number,
+  feedGoal?: { use_by: string; expires_at?: string; phase?: string } | null
+): ResetCreditPlan | null {
   const state = quota as
     | { status?: string; windows?: WindowLike[]; rateLimitResetCredits?: ResetCreditLike[] }
     | undefined;
@@ -221,9 +225,17 @@ export function planResetCreditUse(quota: unknown, nowMs: number): ResetCreditPl
     nowMs < THIS_WEEK_CODEX_USE_BY_MS &&
     chosen.expiresAtMs >= THIS_WEEK_CREDIT_EXPIRY_START_MS &&
     chosen.expiresAtMs < THIS_WEEK_CREDIT_EXPIRY_END_MS;
+  // The Usage feed's goal for this same credit (the current slot rule) wins over
+  // the local deadline, so the card agrees with the reset plan and pace line.
+  const feedUseByMs = Date.parse(feedGoal?.use_by ?? '');
+  const feedMatches =
+    Math.abs(Date.parse(feedGoal?.expires_at ?? '') - chosen.expiresAtMs) < MINUTE_MS &&
+    Number.isFinite(feedUseByMs);
   const useByMs = thisWeekOverride
     ? THIS_WEEK_CODEX_USE_BY_MS
-    : resetCreditBurnTargetMs(chosen.expiresAtMs);
+    : feedMatches
+      ? feedUseByMs
+      : resetCreditBurnTargetMs(chosen.expiresAtMs);
 
   const used = window.usedPercent;
   const remainingPercent = isUsableMs(used) ? Math.max(0, Math.min(100, 100 - used)) : null;
@@ -234,12 +246,11 @@ export function planResetCreditUse(quota: unknown, nowMs: number): ResetCreditPl
       ? null
       : runwayMs <= 0
         ? remainingPercent
-        : Math.min(100, remainingPercent / (runwayMs / DAY_MS));
+        : remainingPercent / (runwayMs / DAY_MS);
 
   let phase: ResetCreditPlanPhase = 'burn';
-  if (runwayMs <= 0) phase = 'late';
-  else if (remainingPercent !== null && remainingPercent <= SPEND_NOW_REMAINING_PERCENT)
-    phase = 'spend';
+  if (feedMatches && feedGoal?.phase === 'spend') phase = 'spend';
+  else if (runwayMs <= 0) phase = 'late';
 
   return {
     creditRowId: chosen.rowId,

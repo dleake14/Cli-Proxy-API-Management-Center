@@ -92,7 +92,8 @@ export function modelShares(day: LedgerDay, metric: 'tokens' | 'turns') {
 }
 export async function fetchHistory(signal?: AbortSignal): Promise<LedgerHistory> {
   // The CPAMC service exposes only aggregate telemetry, never the raw snapshot.
-  const url = `${window.location.protocol}//${window.location.hostname}:5173/ledger-history`;
+  const url = new URL('/ledger-history', window.location.href);
+  if (url.port !== '8317') url.port = '5173';
   const res = await fetch(url, {
     cache: 'no-store',
     signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(12000)]),
