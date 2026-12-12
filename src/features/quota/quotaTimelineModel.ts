@@ -14,7 +14,7 @@ import { DAY_MS, HOUR_MS } from '@/utils/time/durations';
 import { museWeeklyResetMs } from './museResetSchedule';
 import {
   isClaudeStackedWindow,
-  isCursorTimelineRow,
+  isHiddenAntigravityGroup,
   isHiddenCodexWindow,
   isMuseTimelineRow,
 } from './windowVisibility';
@@ -110,7 +110,7 @@ export interface TimelineResetCreditMark extends TimelineResetCredit {
   leftPercent: number;
 }
 
-/** One in-bar meter when several pools share one billing window (Cursor Ultra). */
+/** One in-bar meter when several pools share one billing window. */
 export interface TimelineStackedBar {
   id: string;
   label: string;
@@ -195,7 +195,7 @@ export function addCalendarDays(ms: number, days: number): number {
   return chicagoMidnight(date.year, date.month, date.day + days);
 }
 
-/** Fit the complete current windows. Cursor may extend beyond the left edge. */
+/** Fit the complete current windows. */
 export function currentWindowSpan(
   lanes: readonly TimelineLane[],
   now: number,
@@ -215,7 +215,7 @@ export function currentWindowSpan(
     const periodMs = lane.periodHours * HOUR_MS;
     // At an exact boundary the next window has just opened.
     const end = lane.anchorMs + (Math.floor((now - lane.anchorMs) / periodMs) + 1) * periodMs;
-    if (lane.provider !== 'cursor') first = Math.min(first, end - periodMs);
+    first = Math.min(first, end - periodMs);
     last = Math.max(last, end);
   }
   const startMs = startOfDay(first);
@@ -323,7 +323,7 @@ export function extendSpanToCoverNextWindows(
     // The next reset at or after now, then the window that opens there.
     const nextReset = lane.anchorMs + Math.ceil((now - lane.anchorMs) / periodMs) * periodMs;
     const nextWindowEnd = nextReset + periodMs;
-    // A long-cycle lane (a 30-day Cursor subscription) must not balloon a
+    // A long-cycle lane must not balloon a
     // two-week view into a six-week one: cap how far the span may grow. The
     // rest of that next window appears when the operator zooms or pans out.
     if (maxExtendDays !== undefined && nextWindowEnd > span.endMs + maxExtendDays * DAY_MS)
@@ -713,7 +713,10 @@ export function buildTimelineLane(input: TimelineLaneInput): TimelineLane {
     // Buckets live one level down, inside groups, and the groups are a display
     // concern the chart doesn't care about — flatten them.
     const buckets = filterBucketsForTimelineView(
-      ((quota as { groups?: { buckets?: AntigravityBucketLike[] }[] }).groups ?? [])
+      (
+        (quota as { groups?: { label?: string; buckets?: AntigravityBucketLike[] }[] }).groups ?? []
+      )
+        .filter((group) => !isHiddenAntigravityGroup(group.label))
         .flatMap((group) => group.buckets ?? [])
         .filter((bucket) => typeof bucket.resetAtMs === 'number'),
       maxPeriodHours
@@ -743,34 +746,22 @@ export function buildTimelineLane(input: TimelineLaneInput): TimelineLane {
     };
   }
 
-  if (
-    provider === 'kimi' ||
-    provider === 'cursor' ||
-    provider === 'muse'
-  ) {
+  if (provider === 'kimi' || provider === 'muse') {
     const allRows = ((quota as { rows?: KimiRowLike[] }).rows ?? []).filter(
       (row) => typeof row.resetAtMs === 'number'
     );
     const rows =
-      provider === 'cursor'
-        ? allRows.filter((row) => isCursorTimelineRow(row.id))
-        : provider === 'muse'
-          ? allRows
-              .filter((row) => isMuseTimelineRow(row.id))
-              .map((row) => ({
-                ...row,
-                label: row.label === 'Weekly limit' ? 'High Usage' : row.label,
-                resetAtMs: museWeeklyResetMs(nowMs ?? Date.now()),
-                periodHours: 24 * 7,
-              }))
-          : allRows;
-    const preferredCursor =
-      provider === 'cursor'
-        ? (rows.find((row) => row.id === 'session') ??
-          rows.find((row) => row.id === 'weekly') ??
-          null)
-        : null;
-    const chosen = preferredCursor ?? pickLaneWindow(rows, maxPeriodHours);
+      provider === 'muse'
+        ? allRows
+            .filter((row) => isMuseTimelineRow(row.id))
+            .map((row) => ({
+              ...row,
+              label: row.label === 'Weekly limit' ? 'High Usage' : row.label,
+              resetAtMs: museWeeklyResetMs(nowMs ?? Date.now()),
+              periodHours: 24 * 7,
+            }))
+        : allRows;
+    const chosen = pickLaneWindow(rows, maxPeriodHours);
     if (!chosen) return empty;
 
     // Kimi reports raw counts; remaining is derived from the configured limit.
@@ -786,8 +777,8 @@ export function buildTimelineLane(input: TimelineLaneInput): TimelineLane {
       anchorMs: chosen.resetAtMs ?? null,
       periodHours: chosen.periodHours ?? null,
       remaining: remainingOf(chosen),
-      limits: provider === 'cursor' || provider === 'muse' ? [] : limits,
-      compactHead: provider === 'cursor' || provider === 'muse',
+      limits: provider === 'muse' ? [] : limits,
+      compactHead: provider === 'muse',
     };
   }
 
@@ -806,9 +797,6 @@ const claudeWindowQuota = (
 ): TimelineLaneInput['quota'] =>
   ({ ...quota, status: 'success', windows }) as TimelineLaneInput['quota'];
 
-const remainingFromUsed = (usedPercent: number | null | undefined) =>
-  typeof usedPercent === 'number' ? clampPercent(100 - usedPercent) : null;
-
 const finishStackedLane = (lane: TimelineLane, stackedBars: TimelineStackedBar[]): TimelineLane => {
   const remainders = stackedBars
     .map((bar) => bar.remaining)
@@ -822,11 +810,42 @@ const finishStackedLane = (lane: TimelineLane, stackedBars: TimelineStackedBar[]
   };
 };
 
+/** Lane rank key: the Claude Fable pool sorts separately from the account lane. */
+export type TimelineLaneKey = QuotaProviderType | 'fable';
+
+/** Operator-specified vertical order of timeline lanes. */
+export const TIMELINE_LANE_ORDER: readonly TimelineLaneKey[] = [
+  'claude',
+  'codex',
+  'antigravity',
+  'fable',
+  'muse',
+  'xai',
+  'kimi',
+];
+
+export function timelineLaneKey(lane: Pick<TimelineLane, 'name' | 'provider'>): TimelineLaneKey {
+  return lane.provider === 'claude' && lane.name.endsWith(':fable') ? 'fable' : lane.provider;
+}
+
+/** Stable sort by TIMELINE_LANE_ORDER; unknown keys keep their incoming order at the end. */
+export function sortTimelineLanes<T extends Pick<TimelineLane, 'name' | 'provider'>>(
+  lanes: readonly T[]
+): T[] {
+  const rank = (lane: T) => {
+    const index = TIMELINE_LANE_ORDER.indexOf(timelineLaneKey(lane));
+    return index === -1 ? TIMELINE_LANE_ORDER.length : index;
+  };
+  return lanes
+    .map((lane, index) => ({ lane, index, rank: rank(lane) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map((item) => item.lane);
+}
+
 /**
  * Build every visible lane owned by one credential.
  *
- * Claude and Cursor stack independent weekly pools in one compact row. Fable
- * and Cursor Models sit on top because they are the tighter limits in practice.
+ * Claude splits Fable into its own lane.
  */
 export function buildTimelineLanes(input: TimelineLaneInput): TimelineLane[] {
   if (input.quota?.status !== 'success') return [buildTimelineLane(input)];
@@ -841,83 +860,24 @@ export function buildTimelineLanes(input: TimelineLaneInput): TimelineLane[] {
     const allModels = windows.find((window) => window.id === 'seven-day');
     if (!fable && !allModels) return [buildTimelineLane(input)];
 
-    // Independent pools may reset at different instants. Never borrow the
-    // Fable clock for the account-wide allowance.
-    if (
-      fable &&
-      allModels &&
-      (fable.resetAtMs !== allModels.resetAtMs || fable.periodHours !== allModels.periodHours)
-    ) {
-      return [fable, allModels].map((window) =>
+    // Fable is its own lane so the page can place it after Codex. Each pool
+    // keeps its own reset clock; never borrow the Fable clock for the
+    // account-wide allowance.
+    const lanes: TimelineLane[] = [];
+    if (allModels) {
+      lanes.push(buildTimelineLane({ ...input, quota: claudeWindowQuota(quota, [allModels]) }));
+    }
+    if (fable) {
+      lanes.push(
         buildTimelineLane({
           ...input,
-          name: `${input.name}:${window.id}`,
-          displayName: `${input.displayName} · ${window.label ?? window.id}`,
-          quota: claudeWindowQuota(quota, [window]),
+          name: `${input.name}:fable`,
+          displayName: `${input.displayName} · ${fable.label ?? 'Fable'}`,
+          quota: claudeWindowQuota(quota, [fable]),
         })
       );
     }
-
-    const stackedBars: TimelineStackedBar[] = [];
-    if (fable) {
-      stackedBars.push({
-        id: 'seven-day-fable',
-        label: fable.label ?? 'Fable',
-        remaining: remainingFromUsed(fable.usedPercent),
-        tone: 'fable',
-      });
-    }
-    if (allModels) {
-      stackedBars.push({
-        id: 'seven-day',
-        label: allModels.label ?? 'All models',
-        remaining: remainingFromUsed(allModels.usedPercent),
-        tone: 'primary',
-      });
-    }
-
-    const anchor = fable ?? allModels!;
-    const lane = buildTimelineLane({
-      ...input,
-      quota: claudeWindowQuota(quota, [anchor]),
-    });
-    return stackedBars.length > 0 ? [finishStackedLane(lane, stackedBars)] : [lane];
-  }
-
-  if (input.provider === 'cursor') {
-    const quota = input.quota as ({ rows?: KimiRowLike[] } & Record<string, unknown>) | undefined;
-    const rows = (quota?.rows ?? []).filter(
-      (row) => typeof row.resetAtMs === 'number' && isCursorTimelineRow(row.id)
-    );
-    const cursorModels = rows.find((row) => row.id === 'session');
-    const otherModels = rows.find((row) => row.id === 'weekly');
-    if (!cursorModels && !otherModels) return [buildTimelineLane(input)];
-
-    const remainingOf = (row: KimiRowLike) =>
-      row.limit > 0 ? clampPercent(Math.round(((row.limit - row.used) / row.limit) * 100)) : null;
-
-    const stackedBars: TimelineStackedBar[] = [];
-    if (cursorModels) {
-      stackedBars.push({
-        id: 'session',
-        label: cursorModels.label ?? 'Cursor Models',
-        remaining: remainingOf(cursorModels),
-      });
-    }
-    if (otherModels) {
-      stackedBars.push({
-        id: 'weekly',
-        label: otherModels.label ?? 'Other Models',
-        remaining: remainingOf(otherModels),
-      });
-    }
-
-    const anchorRow = cursorModels ?? otherModels!;
-    const lane = buildTimelineLane({
-      ...input,
-      quota: rowQuota(quota, [anchorRow]),
-    });
-    return [finishStackedLane(lane, stackedBars)];
+    return lanes;
   }
 
   if (input.provider === 'muse') {
