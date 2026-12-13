@@ -95,9 +95,29 @@
   "connection": {
     "status": "連線狀態:"
   },
+  "flow": {
+    "flow": "流向",
+    "price": "API 估值",
+    "quota": "每週配額",
+    "today": "今天",
+    "provider": "供應商",
+    "model": "模型",
+    "project": "專案",
+    "apiNote": "按 API 定價估算 • 訂閱用量",
+    "quotaNote": "估算分配 • 佔各週限額的比例",
+    "unavailable": "無法使用",
+    "empty": "暫無活動",
+    "all": "全部",
+    "unknown": "未分配",
+    "loading": "載入中",
+    "stale": "已過期",
+    "meters": "配額讀數",
+    "updated": "更新"
+  },
   "nav": {
     "burn": "Burn",
     "hist": "Hist",
+    "flow": "流向",
     "proj": "Proj",
     "windows": "Windows",
     "dashboard": "儀表板",

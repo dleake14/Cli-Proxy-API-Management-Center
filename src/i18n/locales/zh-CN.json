@@ -95,9 +95,29 @@
   "connection": {
     "status": "连接状态:"
   },
+  "flow": {
+    "flow": "流向",
+    "price": "API 估值",
+    "quota": "每周配额",
+    "today": "今天",
+    "provider": "供应商",
+    "model": "模型",
+    "project": "项目",
+    "apiNote": "按 API 标价估算 • 订阅用量",
+    "quotaNote": "估算分配 • 占各周限额的比例",
+    "unavailable": "不可用",
+    "empty": "暂无活动",
+    "all": "全部",
+    "unknown": "未分配",
+    "loading": "加载中",
+    "stale": "已过期",
+    "meters": "配额读数",
+    "updated": "更新"
+  },
   "nav": {
     "burn": "Burn",
     "hist": "Hist",
+    "flow": "流向",
     "proj": "Proj",
     "windows": "Windows",
     "dashboard": "仪表盘",

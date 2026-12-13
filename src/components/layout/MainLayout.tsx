@@ -614,6 +614,7 @@ export function MainLayout() {
       items: [
         { path: '/windows', labelKey: 'nav.burn', icon: sidebarIcons.windows },
         { path: '/history', labelKey: 'nav.hist', icon: sidebarIcons.dashboard },
+        { path: '/flow', labelKey: 'nav.flow', icon: sidebarIcons.dashboard },
         { path: '/share', labelKey: 'nav.proj', icon: sidebarIcons.dashboard },
         { path: '/ledger', labelKey: 'nav.ledger', icon: sidebarIcons.dashboard },
       ],

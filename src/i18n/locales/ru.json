@@ -95,9 +95,29 @@
   "connection": {
     "status": "Статус подключения:"
   },
+  "flow": {
+    "flow": "Потоки",
+    "price": "Цена API",
+    "quota": "Квота недели",
+    "today": "Сегодня",
+    "provider": "Поставщик",
+    "model": "Модель",
+    "project": "Проект",
+    "apiNote": "Оценка по тарифу API • Подписка",
+    "quotaNote": "Оценка • % каждого недельного лимита",
+    "unavailable": "Недоступно",
+    "empty": "Нет данных",
+    "all": "Все",
+    "unknown": "Без проекта",
+    "loading": "Загрузка",
+    "stale": "Устарело",
+    "meters": "Показания",
+    "updated": "Обновлено"
+  },
   "nav": {
     "burn": "Burn",
     "hist": "Hist",
+    "flow": "Потоки",
     "proj": "Proj",
     "windows": "Windows",
     "dashboard": "Панель",

@@ -1,0 +1,76 @@
+.box {
+  width: 100%;
+  min-height: 200px;
+}
+.chart {
+  display: block;
+  overflow: visible;
+  font-family: Roboto, Lato, sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.head {
+  font: 700 10px/1 'Barlow Condensed', 'Roboto Condensed', sans-serif-condensed, Roboto, sans-serif;
+  letter-spacing: 1.2px;
+  fill: var(--text-secondary);
+}
+.ribbon {
+  cursor: pointer;
+  transition:
+    d 0.55s ease,
+    opacity 0.25s ease;
+}
+.over path {
+  pointer-events: none;
+  transition:
+    d 0.45s ease,
+    opacity 0.25s ease;
+}
+.node {
+  cursor: pointer;
+  outline: none;
+  transition: opacity 0.25s ease;
+  &:focus-visible .bar {
+    stroke: var(--text-primary);
+    stroke-width: 2;
+  }
+  &[aria-pressed='true'] .bar {
+    stroke: var(--text-primary);
+    stroke-width: 1.5;
+  }
+}
+.hit {
+  fill: transparent;
+}
+.bar {
+  transition:
+    x 0.55s ease,
+    y 0.55s ease,
+    width 0.55s ease,
+    height 0.55s ease;
+}
+.leader {
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 0.7;
+  transition:
+    d 0.55s ease,
+    opacity 0.25s ease;
+}
+.label,
+.inside {
+  font-size: 11.5px;
+  transition: transform 0.55s ease;
+  pointer-events: none;
+}
+.label {
+  fill: var(--text-primary);
+}
+.inside {
+  font-size: 11px;
+}
+.value {
+  font-weight: 700;
+  font-size: 12px;
+}

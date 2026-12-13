@@ -95,9 +95,29 @@
   "connection": {
     "status": "Connection Status:"
   },
+  "flow": {
+    "flow": "Flow",
+    "price": "API value",
+    "quota": "Weekly quota",
+    "today": "Today",
+    "provider": "Provider",
+    "model": "Model",
+    "project": "Project",
+    "apiNote": "Est. list price • Subscription usage",
+    "quotaNote": "Estimated split • % of each weekly limit",
+    "unavailable": "Unavailable",
+    "empty": "No activity",
+    "all": "All",
+    "unknown": "Unassigned",
+    "loading": "Loading",
+    "stale": "Stale",
+    "meters": "Meter readings",
+    "updated": "Updated"
+  },
   "nav": {
     "burn": "Burn",
     "hist": "Hist",
+    "flow": "Flow",
     "proj": "Proj",
     "windows": "Windows",
     "dashboard": "Dashboard",
