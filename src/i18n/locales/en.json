@@ -97,6 +97,7 @@
   },
   "flow": {
     "flow": "Flow",
+    "tokens": "Tokens",
     "price": "API value",
     "quota": "Weekly quota",
     "today": "Today",

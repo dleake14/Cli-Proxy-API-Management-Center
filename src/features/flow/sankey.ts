@@ -25,12 +25,14 @@ export function fold(paths: Path[], top = 12): Path[] {
   const keep = topProjects(paths, top);
   if (!keep) return paths;
   const out = new Map<string, Path>();
-  for (const [p, m, j, v] of paths) {
+  for (const [p, m, j, v, k = 0] of paths) {
     const jj = keep.has(j) ? j : OTHER;
     const key = p + SEP + m + SEP + jj;
     const prev = out.get(key);
-    if (prev) prev[3] += v;
-    else out.set(key, [p, m, jj, v]);
+    if (prev) {
+      prev[3] += v;
+      prev[4] = (prev[4] ?? 0) + k;
+    } else out.set(key, [p, m, jj, v, k]);
   }
   return [...out.values()];
 }
@@ -133,7 +135,8 @@ export function layout(
   pick: Pick | undefined,
   colors: Colors,
   dark: boolean,
-  label: (v: number) => string
+  label: (v: number) => string,
+  mark = false
 ): Geometry {
   const totals = [new Map<string, number>(), new Map<string, number>(), new Map<string, number>()];
   const subs = [new Map<string, number>(), new Map<string, number>(), new Map<string, number>()];
@@ -150,12 +153,14 @@ export function layout(
     add(segs[1], m + SEP + j, v);
     if (!owner.has(m)) owner.set(m, new Map());
     add(owner.get(m)!, p, v);
-    if (pick && hits(path, pick)) {
-      add(subs[0], p, v);
-      add(subs[1], m, v);
-      add(subs[2], j, v);
-      add(segSub[0], p + SEP + m, v);
-      add(segSub[1], m + SEP + j, v);
+    // A pick wins; otherwise the persistent mark lights each path's persistent share.
+    const lit = pick ? (hits(path, pick) ? v : 0) : mark ? Math.min(path[4] ?? 0, v) : 0;
+    if (lit > 0) {
+      add(subs[0], p, lit);
+      add(subs[1], m, lit);
+      add(subs[2], j, lit);
+      add(segSub[0], p + SEP + m, lit);
+      add(segSub[1], m + SEP + j, lit);
     }
   }
   const total = [...totals[0].values()].reduce((a, b) => a + b, 0) || 1;

@@ -11,6 +11,7 @@ type Props = {
   pick?: Pick;
   label: (v: number) => string;
   onPick: (pick?: Pick) => void;
+  mark?: boolean;
 };
 
 const nodePick = (n: Node): Pick =>
@@ -23,7 +24,7 @@ function useDark() {
   return bg.length >= 3 && bg[0] * 0.3 + bg[1] * 0.59 + bg[2] * 0.11 < 110;
 }
 
-export function Sankey({ paths, colors, height, pick, label, onPick }: Props) {
+export function Sankey({ paths, colors, height, pick, label, onPick, mark = false }: Props) {
   const { t } = useTranslation();
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -38,18 +39,19 @@ export function Sankey({ paths, colors, height, pick, label, onPick }: Props) {
     return () => ro.disconnect();
   }, []);
   const active = pick ?? hover;
+  const lit = !!active || mark;
   const projects = new Set(paths.map((p) => p[2])).size;
   const H = Math.max(height, projects * 17 + 50);
   const g = useMemo(
-    () => (width ? layout(paths, width, H, active, colors, dark, label) : undefined),
-    [paths, width, H, active, colors, dark, label]
+    () => (width ? layout(paths, width, H, active, colors, dark, label, mark) : undefined),
+    [paths, width, H, active, colors, dark, label, mark]
   );
   const toggle = (next: Pick) => onPick(same(pick, next) ? undefined : next);
   const enter = (e: React.PointerEvent, next: Pick) => {
     if (e.pointerType === 'mouse') setHover(next);
   };
   const leave = () => setHover(undefined);
-  const dim = (n: { sub: number }) => (active && !n.sub ? 0.28 : 1);
+  const dim = (n: { sub: number }) => (lit && !n.sub ? 0.28 : 1);
 
   return (
     <div ref={box} className={styles.box}>
@@ -83,7 +85,7 @@ export function Sankey({ paths, colors, height, pick, label, onPick }: Props) {
                   fill={l.color}
                   style={geo({
                     d: `path("${ribbon(l.xa, l.ya, l.xb, l.yb, Math.max(l.h, 0.6))}")`,
-                    opacity: active ? 0.16 : dark ? 0.62 : 0.55,
+                    opacity: lit ? 0.16 : dark ? 0.62 : 0.55,
                   })}
                   onClick={() => toggle(next)}
                   onPointerEnter={(e) => enter(e, next)}
@@ -102,8 +104,8 @@ export function Sankey({ paths, colors, height, pick, label, onPick }: Props) {
                 key={l.key}
                 fill={l.color}
                 style={geo({
-                  d: `path("${ribbon(l.xa, l.ya, l.xb, l.yb, active ? l.sub * g.k : 0)}")`,
-                  opacity: active && l.sub ? 0.92 : 0,
+                  d: `path("${ribbon(l.xa, l.ya, l.xb, l.yb, lit ? l.sub * g.k : 0)}")`,
+                  opacity: lit && l.sub ? 0.92 : 0,
                 })}
               />
             ))}
@@ -117,7 +119,7 @@ export function Sankey({ paths, colors, height, pick, label, onPick }: Props) {
             const lx = leftSide ? n.x - 6 : n.x + n.w + 6;
             const room = leftSide ? g.gutter[0] : g.gutter[1];
             const val = label(n.value);
-            const show = active && n.sub && n.sub < n.value * 0.995 ? label(n.sub) + ' / ' : '';
+            const show = lit && n.sub && n.sub < n.value * 0.995 ? label(n.sub) + ' / ' : '';
             return (
               <g
                 key={n.col + n.name}

@@ -97,6 +97,7 @@
   },
   "flow": {
     "flow": "Потоки",
+    "tokens": "Tokens",
     "price": "Цена API",
     "quota": "Квота недели",
     "today": "Сегодня",

@@ -97,6 +97,7 @@
   },
   "flow": {
     "flow": "流向",
+    "tokens": "Tokens",
     "price": "API 估值",
     "quota": "每周配额",
     "today": "今天",

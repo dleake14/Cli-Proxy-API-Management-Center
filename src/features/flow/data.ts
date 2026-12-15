@@ -1,5 +1,6 @@
 /** Live product → model → project paths for the Flow page. */
-export type Path = [string, string, string, number];
+/** [product, model, project, value, persistent-session share of value]. */
+export type Path = [string, string, string, number, number?];
 type Meter = {
   lane: string;
   name: string;
@@ -17,6 +18,11 @@ export type Kpi = {
   vs_avg: number;
   prev: number;
   vs_prev: number;
+  window?: number;
+  avg_tokens?: number;
+  vs_avg_tokens?: number | null;
+  prev_tokens?: number;
+  vs_prev_tokens?: number | null;
 };
 export type Colors = { product: Record<string, string>; model: Record<string, string> };
 export type Feed = {
@@ -26,13 +32,26 @@ export type Feed = {
   colors: Colors;
   kpi?: Kpi;
   meters: Meter[];
+  window?: number;
+  span?: { from: string; to: string } | null;
 };
 const zone = 'America/Chicago';
 export const clock = (at: string) =>
   new Date(at).toLocaleTimeString([], { timeZone: zone, hour: 'numeric', minute: '2-digit' });
 
-export async function loadFeed(lane: string, signal: AbortSignal): Promise<Feed> {
-  const url = new URL('/quota-crosswalk?view=flow&fmt=paths&lane=' + lane, window.location.href);
+/** Rolling windows in minutes; 0 is today CT. */
+export const WINDOWS = [0, 5, 15, 30, 60, 120, 240, 480];
+export const span = (mins: number) => (mins < 60 ? mins + 'm' : mins / 60 + 'h');
+
+export async function loadFeed(
+  lane: string,
+  mins: number,
+  signal: AbortSignal,
+  tokens = false
+): Promise<Feed> {
+  const query =
+    '&lane=' + lane + (mins ? '&mins=' + mins : '') + (tokens && !lane ? '&metric=tokens' : '');
+  const url = new URL('/quota-crosswalk?view=flow&fmt=paths' + query, window.location.href);
   if (url.port !== '8317') url.port = '6680';
   for (let attempt = 0; attempt < 2; attempt++) {
     const res = await fetch(url, {

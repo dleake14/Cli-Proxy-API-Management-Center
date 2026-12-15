@@ -30,6 +30,12 @@
   flex-wrap: wrap;
   margin-bottom: 6px;
 }
+.span {
+  gap: 4px;
+  button {
+    padding: 6px 8px;
+  }
+}
 .stamp {
   margin-left: auto;
   font-size: 12px;
